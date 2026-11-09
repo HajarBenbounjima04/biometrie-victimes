@@ -1,0 +1,33 @@
+# Secrets
+.env
+*.pem
+*.key
+*.p12
+*.jks
+infra/certs/*
+!infra/certs/.gitkeep
+
+# Données biométriques et datasets (ne jamais versionner)
+datasets/
+*.wav
+*.bmp
+*.tif
+*.model.onnx
+
+# Java
+target/
+*.class
+.idea/
+*.iml
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node
+node_modules/
+dist/
+
+# OS
+.DS_Store
