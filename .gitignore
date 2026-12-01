@@ -31,3 +31,23 @@ dist/
 
 # OS
 .DS_Store
+
+# Clés et secrets supplémentaires
+kek*
+.env.*
+!.env.example
+
+# Bases de données locales
+*.db
+*.sqlite
+*.sqlite3
+
+# Données et évaluation
+data/
+eval/data/
+*.onnx
+
+# Tests et couverture
+.pytest_cache/
+.coverage
+htmlcov/
