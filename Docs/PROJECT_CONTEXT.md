@@ -333,6 +333,23 @@ Auteur : Mx · Relecteur : My
 ☐ tests ajoutés et verts  ☐ aucun secret  ☐ doc mise à jour (docs/)  ☐ pas de donnée biométrique commitée
 ```
 
+### Fusion dans `main` : quand et comment
+**Règle : jamais de push direct sur `main`, et on n'attend pas la réunion pour fusionner.**
+
+1. **Pousser sa branche souvent** (`git push` sur `feat/Txx-...`, plusieurs fois par jour) : sauvegarde + visibilité, sans toucher à `main`.
+2. **Fusion dès que la fonctionnalité est terminée** : PR → relecture par un autre membre → CI verte → fusion immédiate dans `main`. L'ordre de fusion est donné par le **tableau des dépendances** (§9, colonne « Attend »), pas par la réunion.
+3. **Les autres récupèrent le travail** : `git checkout main && git pull`, puis mise à jour de leur branche avec `git fetch && git rebase origin/main` (ou `git merge origin/main`) avant de continuer et avant d'ouvrir leur PR.
+4. **Branches courtes** : 1 à 2 jours maximum ; sinon découper en PR plus petites.
+5. **`main` ne doit jamais être cassé** : pas de fusion si les tests ou la CI échouent.
+6. **Conflits** : la PR qui arrive en second se met à jour sur `main` et résout le conflit **avec l'autre auteur**.
+7. **Travail inachevé mais utile aux autres** : PR en **brouillon (draft)**, ou interface convenue (noms, signatures, format JSON) avec un faux retour temporaire pour qu'ils avancent sans attendre.
+8. **Besoin urgent d'une branche non fusionnée** : créer sa branche à partir de la sienne (`git checkout -b feat/T13 origin/feat/T10`) et la remettre à jour quand la sienne est fusionnée.
+9. **La réunion quotidienne vérifie** l'état des PR et des blocages ; elle n'est pas le moment où l'on fusionne.
+
+**Tâches indépendantes :** une tâche dont la colonne « Attend » est vide (T01, T02, T03, T04) peut être faite sans attendre les autres : elle part de `main` tel qu'il est. Avant de démarrer, toujours `git pull` sur `main`. Le dépôt et le `.gitignore` doivent être créés par M1 dans les premières minutes de J1 pour que tous puissent pousser.
+
+**Rôle de l'IA :** ne jamais proposer de commit ou de push direct sur `main` ; toujours proposer la branche `feat/Txx-...`, la PR et la mise à jour par rebase/merge de `main`.
+
 ### `.gitignore` obligatoire
 `.env`, `*.key`, `*.pem`, `kek*`, `*.sqlite`, `*.db`, `data/`, `datasets/`, `eval/data/`, `__pycache__/`, `node_modules/`, `.venv/`, `*.onnx` volumineux (téléchargés par script).
 
