@@ -1,13 +1,15 @@
+import os
+from pathlib import Path
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker, declarative_base
 from app.core.config import get_settings
+
+settings = get_settings()
 
 # Création automatique du dossier de la base de données s'il n'existe pas
 if settings.database_url.startswith("sqlite"):
     db_path = settings.database_url.replace("sqlite:///", "")
     Path(db_path).parent.mkdir(parents=True, exist_ok=True)
-    
-settings = get_settings()
 
 # Configuration spécifique pour SQLite (sécurité et concurrence)
 connect_args = {}
@@ -45,6 +47,6 @@ def get_session():
 
 def init_db():
     """Crée les tables si elles n'existent pas."""
-    # On importera les modèles ici plus tard pour qu'ils soient connus de Base
-    # from app.storage import models 
+    # On importe les modèles ici pour qu'ils soient connus de Base
+    from app.storage import models 
     Base.metadata.create_all(bind=engine)
