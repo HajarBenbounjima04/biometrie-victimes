@@ -48,6 +48,13 @@ The installed function annotates both its input and return value as `numpy.ndarr
 - The script tests enlargement only when the image's longest side is at most 128 pixels. This is a provisional selection heuristic, not a measured property of the dataset.
 - Boolean output is converted to 0/255 only for contact-sheet display so both levels are visible; the enhancement result itself is not modified.
 
+## T03.5 minutiae probe
+
+- The extractor's orientation unit is **degrees**, confirmed from the installed implementation's use of `math.degrees(math.atan2(...))`; termination orientations contain one angle and bifurcation orientations contain three.
+- A run on ten locally generated 256 × 256 curved sinusoidal images produced termination counts `20, 43, 20, 0, 21, 20, 42, 20, 0, 20`, with zero bifurcations. Eight of ten synthetic samples reached 12 total features, but the overlay showed detections concentrated at the image boundary.
+- This synthetic result is not a valid fingerprint-performance measurement and does not establish that the 80% criterion is met on SOCOFing. Re-run with M4's dataset before choosing the minutiae pipeline.
+- The package emitted `scikit-image` deprecation warnings for `morphology.square` and the `"Centroid"` region-property key during extraction.
+
 ## Minutiae API: `fingerprint_feature_extractor`
 
 Public minutiae API observed:

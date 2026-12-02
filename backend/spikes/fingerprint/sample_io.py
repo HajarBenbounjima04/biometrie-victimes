@@ -21,7 +21,10 @@ def get_data_dir() -> Path:
     return data_dir
 
 
-def find_sample_paths(data_dir: Path) -> list[Path]:
+def find_sample_paths(data_dir: Path, limit: int = SAMPLE_COUNT) -> list[Path]:
+    if limit < SAMPLE_COUNT:
+        raise ValueError(f"limit must be at least {SAMPLE_COUNT}.")
+
     image_paths = sorted(
         (
             path
@@ -35,7 +38,7 @@ def find_sample_paths(data_dir: Path) -> list[Path]:
             f"Found {len(image_paths)} supported images under DATA_DIR; "
             f"at least {SAMPLE_COUNT} are required."
         )
-    return image_paths[:SAMPLE_COUNT]
+    return image_paths[:limit]
 
 
 def read_grayscale_image(path: Path, sample_index: int) -> np.ndarray:
