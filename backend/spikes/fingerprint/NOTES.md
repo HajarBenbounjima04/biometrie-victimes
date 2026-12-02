@@ -40,6 +40,14 @@ enhance_fingerprint(
 
 The installed function annotates both its input and return value as `numpy.ndarray`. `angle_inc` is documented as the angle increment used for Gabor filtering; its unit is not specified in the installed docstring.
 
+## T03.4 enhancement probe
+
+- The installed function was run on ten locally generated synthetic curved-ridge images (96 × 96 pixels), at the original size and after 2× and 3× enlargement using OpenCV cubic interpolation.
+- For these synthetic inputs, `enhance_fingerprint` returned a same-shaped `numpy.ndarray` with `bool` dtype and values `False`/`True`. The API annotation specifies `numpy.ndarray`, but not its dtype; check the real dataset before relying on this observation.
+- The contact sheets showed continuous binary ridges for this synthetic pattern at all three scales. This is only a smoke test: the artificial pattern does not establish image-quality results for SOCOFing or real fingerprints.
+- The script tests enlargement only when the image's longest side is at most 128 pixels. This is a provisional selection heuristic, not a measured property of the dataset.
+- Boolean output is converted to 0/255 only for contact-sheet display so both levels are visible; the enhancement result itself is not modified.
+
 ## Minutiae API: `fingerprint_feature_extractor`
 
 Public minutiae API observed:
