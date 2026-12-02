@@ -51,3 +51,8 @@ eval/data/
 .pytest_cache/
 .coverage
 htmlcov/
+
+secrets/
+certs/
+models/
+dist/

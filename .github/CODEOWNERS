@@ -1,0 +1,19 @@
+# M1 - Sécurité et socle
+backend/app/security/ @M1
+backend/app/storage/ @M1
+backend/app/core/ @M1
+
+# M2 - Visage et API
+backend/app/api/ @M2
+backend/app/biometrics/face/ @M2
+
+# M3 - Empreintes et fusion
+backend/app/biometrics/fingerprint/ @M3
+backend/app/biometrics/fusion/ @M3
+backend/app/decision/ @M3
+eval/ @M3
+
+# M4 - Frontend et conformité
+frontend/ @M4
+backend/app/audit/ @M4
+docs/ @M4
