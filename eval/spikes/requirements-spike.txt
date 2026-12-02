@@ -1,0 +1,8 @@
+# Dépendances du spike T02 (installation dans un venv dédié, hors dépôt)
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+insightface==2.1
+onnxruntime==1.32.0
+scikit-learn
+pillow
+pytest
