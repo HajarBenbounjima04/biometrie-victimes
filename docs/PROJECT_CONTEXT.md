@@ -68,7 +68,7 @@ L'IA est un **assistant** ; l'étudiant reste **responsable et auteur** de ce qu
 
 | Composant | Choix | Remarque |
 |---|---|---|
-| Langage backend | Python 3.11 | |
+| Langage backend | Python 3.14 | |
 | API | FastAPI + Pydantic v2 | OpenAPI auto sur `/docs` |
 | ORM / base | SQLAlchemy 2 + SQLite (V1) | PostgreSQL prévu en V2 |
 | Visage | InsightFace (ArcFace, ONNX Runtime) | ❓ valider installation et licence ; repli DeepFace |
