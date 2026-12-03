@@ -1,0 +1,5 @@
+# Dépendances lourdes du module visage (T08). Non incluses dans la CI légère.
+# Installation : pip install -r requirements-face.txt   (poids du modèle ~280 Mo au 1er lancement)
+-r requirements.txt
+insightface==2.1
+onnxruntime==1.32.0
