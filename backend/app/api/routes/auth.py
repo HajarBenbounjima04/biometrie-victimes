@@ -1,6 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone
+from datetime import datetime, timezone, timedelta
+import jwt
 
 from app.core.db import get_session
 from app.storage.models import Operator, OperatorStatus, RevokedToken
@@ -8,7 +9,7 @@ from app.security.passwords import verify_password, verify_dummy_password
 from app.security.totp import verify_totp_code
 from app.security.sessions import create_pre_token, create_access_token, create_refresh_token, decode_token
 from app.api.schemas.auth import LoginRequest, TotpRequest, TokenResponse, RefreshRequest
-import jwt
+from app.core.ratelimit import limiter
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -16,7 +17,8 @@ MAX_FAILED_ATTEMPTS = 5
 LOCKOUT_MINUTES = 15
 
 @router.post("/login")
-def login(payload: LoginRequest, db: Session = Depends(get_session)):
+@limiter.limit("10/minute")
+def login(request: Request, payload: LoginRequest, db: Session = Depends(get_session)):
     operator = db.query(Operator).filter(Operator.username == payload.username).first()
     
     # Anti-énumération : si l'utilisateur n'existe pas, on vérifie un faux mot de passe
@@ -45,7 +47,8 @@ def login(payload: LoginRequest, db: Session = Depends(get_session)):
     return {"status": "totp_required", "pre_token": pre_token}
 
 @router.post("/totp", response_model=TokenResponse)
-def verify_totp(payload: TotpRequest, db: Session = Depends(get_session)):
+@limiter.limit("10/minute")
+def verify_totp(request: Request, payload: TotpRequest, db: Session = Depends(get_session)):
     try:
         # On vérifie le jeton "pre"
         decoded = decode_token(payload.pre_token, expected_type="pre")

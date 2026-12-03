@@ -9,6 +9,8 @@ from app.core.errors import AppError, app_error_handler, unhandled_exception_han
 from app.core.logging import setup_logging
 from app.api.routes.auth import router as auth_router
 from app.api.routes.operators import router as operators_router
+from app.core.ratelimit import limiter, rate_limit_handler
+from slowapi.errors import RateLimitExceeded
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -29,7 +31,9 @@ def create_app() -> FastAPI:
         redoc_url=None,
         lifespan=lifespan
     )
-
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
+    
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
