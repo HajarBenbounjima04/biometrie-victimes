@@ -8,6 +8,7 @@ from app.core.db import init_db
 from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
 from app.core.logging import setup_logging
 from app.api.routes.auth import router as auth_router
+from app.api.routes.operators import router as operators_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -46,7 +47,8 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
     
     app.include_router(auth_router)
-    
+    app.include_router(operators_router)
+
     return app
 
 app = create_app()
