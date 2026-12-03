@@ -1,5 +1,7 @@
 import os
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+
 
 def aead_encrypt(key: bytes, plaintext: bytes, aad: bytes = None) -> bytes:
     """

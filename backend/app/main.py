@@ -1,10 +1,13 @@
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+
 from app.core.config import get_settings
-from app.core.logging import setup_logging
-from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
 from app.core.db import init_db
+from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
+from app.core.logging import setup_logging
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

@@ -1,7 +1,8 @@
-import os
 from pathlib import Path
+
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import sessionmaker, declarative_base
+from sqlalchemy.orm import declarative_base, sessionmaker
+
 from app.core.config import get_settings
 
 settings = get_settings()
@@ -48,5 +49,4 @@ def get_session():
 def init_db():
     """Crée les tables si elles n'existent pas."""
     # On importe les modèles ici pour qu'ils soient connus de Base
-    from app.storage import models 
     Base.metadata.create_all(bind=engine)

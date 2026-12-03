@@ -1,7 +1,9 @@
 import os
 from functools import lru_cache
 from pathlib import Path
+
 from app.core.config import get_settings
+
 
 class KeyManager:
     def __init__(self):

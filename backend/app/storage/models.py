@@ -1,10 +1,11 @@
+import enum
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Integer, Boolean, DateTime, ForeignKey, Text, Enum
-from sqlalchemy.orm import relationship
-import enum
+
+from sqlalchemy import Boolean, Column, DateTime, Enum, ForeignKey, Integer, String, Text
 
 from app.core.db import Base
+
 
 def utcnow():
     return datetime.now(timezone.utc)
