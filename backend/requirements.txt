@@ -6,3 +6,4 @@ cryptography
 numpy==2.4.6
 opencv-python-headless==5.1.0.95
 argon2-cffi
+pyotp
