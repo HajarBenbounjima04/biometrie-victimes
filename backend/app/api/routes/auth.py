@@ -10,6 +10,7 @@ from app.security.totp import verify_totp_code
 from app.security.sessions import create_pre_token, create_access_token, create_refresh_token, decode_token
 from app.api.schemas.auth import LoginRequest, TotpRequest, TokenResponse, RefreshRequest
 from app.core.ratelimit import limiter
+from app.core.audit_port import record
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 
@@ -24,10 +25,12 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_ses
     # Anti-énumération : si l'utilisateur n'existe pas, on vérifie un faux mot de passe
     if not operator:
         verify_dummy_password(payload.password)
+        record("LOGIN_FAILURE", actor=payload.username, result="failure", details={"reason": "user_not_found"})
         raise HTTPException(status_code=401, detail="Identifiants invalides.")
         
     # Vérification du verrouillage
     if operator.locked_until and operator.locked_until > datetime.now(timezone.utc):
+        record("LOGIN_FAILURE", actor=operator.id, result="failure", details={"reason": "locked"})
         raise HTTPException(status_code=403, detail="Compte temporairement verrouillé.")
 
     # Vérification du mot de passe
@@ -35,7 +38,9 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_ses
         operator.failed_attempts += 1
         if operator.failed_attempts >= MAX_FAILED_ATTEMPTS:
             operator.locked_until = datetime.now(timezone.utc) + timedelta(minutes=LOCKOUT_MINUTES)
+            record("ACCOUNT_LOCKED", actor=operator.id, result="failure")
         db.commit()
+        record("LOGIN_FAILURE", actor=operator.id, result="failure", details={"reason": "wrong_password"})
         raise HTTPException(status_code=401, detail="Identifiants invalides.")
         
     # Succès : on remet le compteur à zéro
@@ -50,17 +55,17 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_ses
 @limiter.limit("10/minute")
 def verify_totp(request: Request, payload: TotpRequest, db: Session = Depends(get_session)):
     try:
-        # On vérifie le jeton "pre"
         decoded = decode_token(payload.pre_token, expected_type="pre")
         operator_id = decoded["sub"]
     except jwt.InvalidTokenError:
+        record("TOTP_FAILURE", result="failure", details={"reason": "invalid_pre_token"})
         raise HTTPException(status_code=401, detail="Jeton temporaire invalide ou expiré.")
         
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     if not operator or operator.status != OperatorStatus.ACTIVE:
+        record("TOTP_FAILURE", actor=operator_id, result="failure", details={"reason": "operator_inactive"})
         raise HTTPException(status_code=401, detail="Opérateur invalide.")
         
-    # Vérification du code TOTP
     is_valid, new_step = verify_totp_code(
         operator.totp_secret_enc, 
         payload.code, 
@@ -68,15 +73,16 @@ def verify_totp(request: Request, payload: TotpRequest, db: Session = Depends(ge
     )
     
     if not is_valid:
+        record("TOTP_FAILURE", actor=operator.id, result="failure", details={"reason": "invalid_code"})
         raise HTTPException(status_code=401, detail="Code TOTP invalide ou déjà utilisé.")
         
-    # On met à jour le step pour empêcher le rejeu
     operator.totp_last_step = new_step
     db.commit()
     
-    # Création de la session complète
     access_token = create_access_token(operator.id, operator.role.value)
     refresh_token = create_refresh_token(operator.id)
+    
+    record("LOGIN_SUCCESS", actor=operator.id, details={"method": "totp"})
     
     return TokenResponse(access_token=access_token, refresh_token=refresh_token)
 
@@ -85,28 +91,30 @@ def refresh(payload: RefreshRequest, db: Session = Depends(get_session)):
     try:
         decoded = decode_token(payload.refresh_token, expected_type="refresh")
     except jwt.InvalidTokenError:
+        record("TOKEN_REFRESH_FAILURE", result="failure", details={"reason": "invalid_token"})
         raise HTTPException(status_code=401, detail="Jeton de rafraîchissement invalide.")
         
     jti = decoded["jti"]
+    operator_id = decoded["sub"]
     
-    # Vérifier si le jeton a déjà été révoqué (attaque par rejeu)
     revoked = db.query(RevokedToken).filter(RevokedToken.jti == jti).first()
     if revoked:
+        record("REPLAY_REJECTED", actor=operator_id, result="failure", details={"jti": jti})
         raise HTTPException(status_code=401, detail="Jeton déjà utilisé.")
         
-    operator_id = decoded["sub"]
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     if not operator or operator.status != OperatorStatus.ACTIVE:
+        record("TOKEN_REFRESH_FAILURE", actor=operator_id, result="failure", details={"reason": "operator_inactive"})
         raise HTTPException(status_code=401, detail="Opérateur inactif.")
         
-    # RÉVOCATION de l'ancien jeton de rafraîchissement (Rotation)
     new_revoked = RevokedToken(jti=jti, expires_at=datetime.fromtimestamp(decoded["exp"], tz=timezone.utc))
     db.add(new_revoked)
     db.commit()
     
-    # Création de nouveaux jetons
     new_access = create_access_token(operator.id, operator.role.value)
     new_refresh = create_refresh_token(operator.id)
+    
+    record("TOKEN_REFRESH", actor=operator.id)
     
     return TokenResponse(access_token=new_access, refresh_token=new_refresh)
 
@@ -115,14 +123,15 @@ def logout(payload: RefreshRequest, db: Session = Depends(get_session)):
     try:
         decoded = decode_token(payload.refresh_token, expected_type="refresh")
         jti = decoded["jti"]
+        operator_id = decoded["sub"]
         
-        # Révocation du refresh token
         new_revoked = RevokedToken(jti=jti, expires_at=datetime.fromtimestamp(decoded["exp"], tz=timezone.utc))
         db.add(new_revoked)
         db.commit()
         
+        record("LOGOUT", actor=operator_id)
+        
     except jwt.InvalidTokenError:
-        # On ignore l'erreur, le logout est idempotent
         pass
         
     return {"status": "logged_out"}
