@@ -56,3 +56,6 @@ secrets/
 certs/
 models/
 dist/
+
+M3_Files/
+backend/spikes/fingerprint/out/
