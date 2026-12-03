@@ -75,3 +75,32 @@ def decode_token(token: str, expected_type: str) -> dict:
         raise jwt.InvalidTokenError(f"Type de jeton incorrect. Attendu : {expected_type}")
         
     return payload
+def create_pre_token(operator_id: str) -> str:
+    """Jeton temporaire après le mot de passe, avant le TOTP."""
+    settings = get_settings()
+    return _create_token(
+        payload={"sub": operator_id, "amr": ["pwd"]},
+        token_type="pre",  # nosec B106
+        expires_delta=timedelta(minutes=settings.pre_token_ttl_min)
+    )
+
+def create_access_token(operator_id: str, role: str, amr: list[str] = None, degraded: bool = True) -> str:
+    """Jeton d'accès complet pour naviguer sur l'API."""
+    settings = get_settings()
+    if amr is None:
+        amr = ["pwd", "totp"]
+        
+    return _create_token(
+        payload={"sub": operator_id, "role": role, "amr": amr, "degraded": degraded},
+        token_type="access",  # nosec B106
+        expires_delta=timedelta(minutes=settings.access_ttl_min)
+    )
+
+def create_refresh_token(operator_id: str) -> str:
+    """Jeton pour renouveler la session."""
+    settings = get_settings()
+    return _create_token(
+        payload={"sub": operator_id},
+        token_type="refresh",  # nosec B106
+        expires_delta=timedelta(hours=settings.refresh_ttl_h)
+    )
