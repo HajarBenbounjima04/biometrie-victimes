@@ -55,6 +55,14 @@ The installed function annotates both its input and return value as `numpy.ndarr
 - This synthetic result is not a valid fingerprint-performance measurement and does not establish that the 80% criterion is met on SOCOFing. Re-run with M4's dataset before choosing the minutiae pipeline.
 - The package emitted `scikit-image` deprecation warnings for `morphology.square` and the `"Centroid"` region-property key during extraction.
 
+## T03.6 pair-matching prototypes
+
+- Runtime check on OpenCV 5.1.0 confirmed `cv2.SIFT_create`, `cv2.estimateAffinePartial2D`, and `cv2.RANSAC` are available.
+- The minutiae prototype aligns centroids by translation, then greedily counts one-to-one positional matches within a 6-pixel tolerance. It deliberately ignores minutiae orientation and is not the final T09 matcher.
+- The SIFT prototype uses `cv2.SIFT_create()`, Lowe's ratio 0.75, and `cv2.estimateAffinePartial2D(..., method=cv2.RANSAC)`. Its score is inliers divided by the smaller keypoint count.
+- Synthetic-only execution with 20 control pairs per label produced: minutiae mean genuine-control 1.0000, mean impostor-control 0.0560, AUC 1.0000; SIFT mean genuine-control 0.6800, mean impostor-control 0.0000, AUC 1.0000. These generated controls demonstrate execution only and are not biometric performance results.
+- `DATA_DIR` and M4's subject/finger pair metadata were unavailable. Real 20+20 pair measurements, SOCOFing separation, and the A/B decision remain pending M4's dataset and confirmed pairing rules.
+
 ## Minutiae API: `fingerprint_feature_extractor`
 
 Public minutiae API observed:
