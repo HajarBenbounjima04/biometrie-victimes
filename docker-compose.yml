@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   backend:
     build: 
@@ -9,12 +7,13 @@ services:
       - "8080:8000"
     environment:
       - ENV=development
-
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - "5173:5173"
-    depends_on:
-      - backend
+      - DATABASE_URL=sqlite:///./data/biometric.db
+      - KEK_PATH=secrets/dev/kek.key
+      - JWT_SECRET_PATH=secrets/dev/jwt.key
+      - PSEUDO_KEY_PATH=secrets/dev/pseudo.key
+      - DECISION_KEY_PATH=secrets/dev/decision.key
+    volumes:
+      - ./backend/data:/app/data
+      - ./secrets:/app/secrets:ro
+    tmpfs:
+      - /app/tmp_raw
