@@ -7,6 +7,8 @@ from app.core.db import get_session
 from app.storage.models import Operator, OperatorStatus, Role
 from app.security.sessions import decode_token
 from app.security.rbac import has_permission
+from app.core.config import get_settings
+
 
 # Récupère le jeton depuis l'en-tête "Authorization: Bearer <token>"
 security_scheme = HTTPBearer()
@@ -52,3 +54,20 @@ def require_not_degraded(current_operator: Operator = Depends(get_current_operat
     # Note : on l'implémentera mieux en T12, mais on prépare le terrain.
     # Pour l'instant, on considère que si le JWT contient degraded=True, c'est refusé.
     return current_operator
+
+def require_challenge():
+    """
+    Version provisoire du défi cryptographique (T06.7).
+    Sera remplacée par la vraie implémentation en T12.5.
+    """
+    def challenge_checker():
+        settings = get_settings()
+        # Si on est en dev/test et que le stub est activé, on laisse passer
+        if settings.env in ["development", "test"] and settings.challenge_stub:
+            return True
+        # Sinon, on bloque pour l'instant (501 Not Implemented)
+        raise HTTPException(
+            status_code=501, 
+            detail="Le défi cryptographique n'est pas encore implémenté."
+        )
+    return challenge_checker
