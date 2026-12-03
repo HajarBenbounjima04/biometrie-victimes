@@ -2,6 +2,7 @@ import pytest
 import os
 import secrets
 from app.core.config import get_settings
+from app.core.db import Base, engine, SessionLocal
 
 @pytest.fixture(autouse=True)
 def setup_test_env(monkeypatch):
@@ -18,3 +19,16 @@ def setup_test_env(monkeypatch):
     # On s'assure que le gestionnaire de clés est réinitialisé pour chaque test
     from app.core.keys import get_keys
     get_keys.cache_clear()
+
+
+@pytest.fixture(scope="function")
+def db_session():
+    # Créer les tables
+    Base.metadata.create_all(bind=engine)
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+        # On nettoie la base après chaque test
+        Base.metadata.drop_all(bind=engine)
