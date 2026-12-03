@@ -1,14 +1,13 @@
-from fastapi import Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
-from sqlalchemy.orm import Session
 import jwt
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
 
-from app.core.db import get_session
-from app.storage.models import Operator, OperatorStatus, Role
-from app.security.sessions import decode_token
-from app.security.rbac import has_permission
 from app.core.config import get_settings
-
+from app.core.db import get_session
+from app.security.rbac import has_permission
+from app.security.sessions import decode_token
+from app.storage.models import Operator, OperatorStatus
 
 # Récupère le jeton depuis l'en-tête "Authorization: Bearer <token>"
 security_scheme = HTTPBearer()

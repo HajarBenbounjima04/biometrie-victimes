@@ -1,16 +1,22 @@
+from datetime import datetime, timedelta, timezone
+
+import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone, timedelta
-import jwt
 
-from app.core.db import get_session
-from app.storage.models import Operator, OperatorStatus, RevokedToken
-from app.security.passwords import verify_password, verify_dummy_password
-from app.security.totp import verify_totp_code
-from app.security.sessions import create_pre_token, create_access_token, create_refresh_token, decode_token
-from app.api.schemas.auth import LoginRequest, TotpRequest, TokenResponse, RefreshRequest
-from app.core.ratelimit import limiter
+from app.api.schemas.auth import LoginRequest, RefreshRequest, TokenResponse, TotpRequest
 from app.core.audit_port import record
+from app.core.db import get_session
+from app.core.ratelimit import limiter
+from app.security.passwords import verify_dummy_password, verify_password
+from app.security.sessions import (
+    create_access_token,
+    create_pre_token,
+    create_refresh_token,
+    decode_token,
+)
+from app.security.totp import verify_totp_code
+from app.storage.models import Operator, OperatorStatus, RevokedToken
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 

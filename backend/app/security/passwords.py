@@ -1,6 +1,7 @@
-from argon2 import PasswordHasher
-from argon2.exceptions import VerifyMismatchError, VerificationError, InvalidHash
 import secrets
+
+from argon2 import PasswordHasher
+from argon2.exceptions import InvalidHash, VerificationError, VerifyMismatchError
 
 # Instance globale du hasher Argon2id
 ph = PasswordHasher()

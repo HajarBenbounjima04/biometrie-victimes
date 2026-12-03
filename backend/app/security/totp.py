@@ -1,9 +1,12 @@
 import time
+
 import pyotp
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+from app.core.aead import aead_decrypt, aead_encrypt
 from app.core.keys import get_keys
-from app.core.aead import aead_encrypt, aead_decrypt
+
 
 def _derive_totp_key() -> bytes:
     """Dérive une clé spécifique pour le TOTP à partir de la KEK."""

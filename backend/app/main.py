@@ -2,15 +2,16 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 
+from app.api.routes.auth import router as auth_router
+from app.api.routes.operators import router as operators_router
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
 from app.core.logging import setup_logging
-from app.api.routes.auth import router as auth_router
-from app.api.routes.operators import router as operators_router
 from app.core.ratelimit import limiter, rate_limit_handler
-from slowapi.errors import RateLimitExceeded
+
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):

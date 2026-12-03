@@ -1,4 +1,3 @@
-from enum import Enum
 from app.storage.models import Role
 
 # Table centrale des permissions (basée sur PROJECT_CONTEXT.md §7)

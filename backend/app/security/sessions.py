@@ -1,12 +1,14 @@
-import jwt
 import uuid
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
+
+import jwt
+
 from app.core.config import get_settings
 from app.core.keys import get_keys
 
+
 def _create_token(payload: dict, token_type: str, expires_delta: timedelta) -> str:
     """Fonction interne pour créer et signer un jeton JWT."""
-    settings = get_settings()
     jwt_secret = get_keys().jwt_secret
     
     now = datetime.now(timezone.utc)
