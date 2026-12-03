@@ -1,12 +1,50 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(
-    title="Plateforme Biométrique Multimodale",
-    description="Prototype académique - ENSET Mohammedia",
-    version="1.0.0"
-)
+from app.core.config import get_settings
+from app.core.db import init_db
+from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
+from app.core.logging import setup_logging
 
-@app.get("/health", tags=["system"])
-def health_check():
-    """Endpoint de vérification de l'état du service."""
-    return {"status": "ok"}
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Code exécuté au démarrage
+    init_db()
+    yield
+    # Code exécuté à l'arrêt (si besoin plus tard)
+
+def create_app() -> FastAPI:
+    setup_logging()
+    settings = get_settings()
+    
+    app = FastAPI(
+        title="Plateforme Biométrique Multimodale",
+        description="Prototype académique - ENSET Mohammedia",
+        version="1.0.0",
+        docs_url="/docs" if settings.env != "production" else None,
+        redoc_url=None,
+        lifespan=lifespan
+    )
+
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.allowed_origins,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+
+    app.add_exception_handler(AppError, app_error_handler)
+    app.add_exception_handler(Exception, unhandled_exception_handler)
+
+    @app.get("/health", tags=["system"])
+    def health_check():
+        """Endpoint de vérification de l'état du service."""
+        return {"status": "ok"}
+
+    return app
+
+app = create_app()
