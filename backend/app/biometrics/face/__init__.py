@@ -1,33 +1,31 @@
 # backend/app/biometrics/face/__init__.py
-"""Module visage (T08). Interface publique utilisée par api (T13/T15) et fusion (T14)."""
+"""Module visage (T08). Interface publique : voir ``service.py``."""
 
-from functools import lru_cache
-
-from .embedding import FaceDescriptor, FaceEmbedder
-from .errors import FaceError
 from .quality import QualityReport
-from .score import (
-    EMBEDDING_DIM,
-    cosine_score,
-    embedding_from_bytes,
-    embedding_to_bytes,
+from .score import EMBEDDING_DIM, cosine_score, embedding_from_bytes, embedding_to_bytes
+from .service import (
+    FaceTemplate,
+    compare,
+    compare_many,
+    deserialize_template,
+    extract_embedding_array,
+    extract_template,
+    get_embedder,
+    serialize_template,
 )
-
-
-@lru_cache(maxsize=1)
-def get_embedder() -> FaceEmbedder:
-    """Instance unique du modèle (chargement coûteux, fait une seule fois par processus)."""
-    return FaceEmbedder()
-
 
 __all__ = [
     "EMBEDDING_DIM",
-    "FaceDescriptor",
-    "FaceEmbedder",
-    "FaceError",
+    "FaceTemplate",
     "QualityReport",
+    "compare",
+    "compare_many",
     "cosine_score",
+    "deserialize_template",
     "embedding_from_bytes",
     "embedding_to_bytes",
+    "extract_embedding_array",
+    "extract_template",
     "get_embedder",
+    "serialize_template",
 ]

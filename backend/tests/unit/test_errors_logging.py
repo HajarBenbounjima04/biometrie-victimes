@@ -1,7 +1,8 @@
 import logging
-import pytest
-from app.core.errors import AppError, app_error_handler
+
+from app.core.errors import AppError
 from app.core.logging import SensitiveDataFilter
+
 
 def test_sensitive_data_filter_masks_values():
     filter = SensitiveDataFilter()

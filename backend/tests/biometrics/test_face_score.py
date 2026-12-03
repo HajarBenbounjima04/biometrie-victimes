@@ -2,13 +2,13 @@
 import numpy as np
 import pytest
 
+from app.biometrics.errors import TemplateError
 from app.biometrics.face import (
     EMBEDDING_DIM,
     cosine_score,
     embedding_from_bytes,
     embedding_to_bytes,
 )
-from app.biometrics.face.errors import INVALID_EMBEDDING, FaceError
 
 
 def _vec(seed: int) -> np.ndarray:
@@ -43,9 +43,8 @@ def test_score_is_scale_invariant_and_symmetric():
     [np.zeros(EMBEDDING_DIM), np.ones(10), np.full(EMBEDDING_DIM, np.nan), np.full(EMBEDDING_DIM, np.inf)],
 )
 def test_invalid_embeddings_are_rejected(bad):
-    with pytest.raises(FaceError) as exc:
+    with pytest.raises(TemplateError):
         cosine_score(bad, _vec(5))
-    assert exc.value.code == INVALID_EMBEDDING
 
 
 def test_bytes_roundtrip_preserves_score():
@@ -56,5 +55,5 @@ def test_bytes_roundtrip_preserves_score():
 
 
 def test_bytes_wrong_length_rejected():
-    with pytest.raises(FaceError):
+    with pytest.raises(TemplateError):
         embedding_from_bytes(b"\x00" * 10)

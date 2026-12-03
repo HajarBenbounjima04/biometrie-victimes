@@ -1,6 +1,7 @@
-import pytest
 from sqlalchemy import text
+
 from app.core.db import engine, get_session
+
 
 def test_session_lifecycle():
     """Vérifie qu'on peut ouvrir une session et exécuter une requête."""

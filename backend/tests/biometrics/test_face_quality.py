@@ -3,7 +3,7 @@ import cv2
 import numpy as np
 import pytest
 
-from app.biometrics.face.errors import FACE_TOO_SMALL, IMAGE_BLURRY, FaceError
+from app.biometrics.errors import FACE_BLURRY, FACE_TOO_SMALL, AcquisitionError
 from app.biometrics.face.quality import assess_quality, laplacian_variance
 
 
@@ -27,20 +27,26 @@ def test_sharp_large_face_is_accepted():
 
 
 def test_small_face_is_rejected():
-    with pytest.raises(FaceError) as exc:
+    with pytest.raises(AcquisitionError) as exc:
         assess_quality(_textured(), (10, 10, 60, 60), 0.95)  # 50 px < 80 px
     assert exc.value.code == FACE_TOO_SMALL
 
 
 def test_blurry_face_is_rejected():
     blurred = cv2.GaussianBlur(_textured(), (0, 0), 8)
-    with pytest.raises(FaceError) as exc:
+    with pytest.raises(AcquisitionError) as exc:
         assess_quality(blurred, (50, 50, 250, 250), 0.95)
-    assert exc.value.code == IMAGE_BLURRY
+    assert exc.value.code == FACE_BLURRY
 
 
-def test_client_message_is_generic():
-    with pytest.raises(FaceError) as exc:
+def test_str_of_error_does_not_leak_technical_detail():
+    with pytest.raises(AcquisitionError) as exc:
         assess_quality(_textured(), (10, 10, 60, 60), 0.95)
-    assert "px" not in exc.value.public_message
-    assert exc.value.code not in exc.value.public_message
+    assert "px" not in str(exc.value)
+    assert exc.value.code == FACE_TOO_SMALL
+
+
+def test_low_detector_confidence_is_rejected():
+    with pytest.raises(AcquisitionError) as exc:
+        assess_quality(_textured(), (50, 50, 250, 250), 0.2)
+    assert exc.value.code == "FACE_LOW_CONFIDENCE"

@@ -1,6 +1,8 @@
 import pytest
 from pydantic import ValidationError
+
 from app.core.config import Settings
+
 
 def test_default_settings():
     """Vérifie que les valeurs par défaut sont bien chargées."""

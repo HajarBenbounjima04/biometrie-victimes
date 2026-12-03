@@ -7,7 +7,7 @@ Ce module ne connaît ni la base ni l'API. Les octets produits par
 
 import numpy as np
 
-from .errors import INVALID_EMBEDDING, FaceError
+from ..errors import TemplateError
 
 EMBEDDING_DIM = 512
 EMBEDDING_BYTES = EMBEDDING_DIM * 4  # float32
@@ -17,12 +17,12 @@ def normalize_embedding(vector: object) -> np.ndarray:
     """Valide (forme 512, valeurs finies, norme non nulle) et normalise en L2 (float32)."""
     arr = np.asarray(vector, dtype=np.float64)
     if arr.shape != (EMBEDDING_DIM,):
-        raise FaceError(INVALID_EMBEDDING, f"bad shape {arr.shape}")
+        raise TemplateError(f"bad shape {arr.shape}")
     if not np.all(np.isfinite(arr)):
-        raise FaceError(INVALID_EMBEDDING, "non-finite values")
+        raise TemplateError("non-finite values")
     norm = float(np.linalg.norm(arr))
     if norm < 1e-12:
-        raise FaceError(INVALID_EMBEDDING, "zero norm")
+        raise TemplateError("zero norm")
     return (arr / norm).astype(np.float32)
 
 
@@ -41,5 +41,5 @@ def embedding_to_bytes(embedding: object) -> bytes:
 def embedding_from_bytes(data: bytes) -> np.ndarray:
     """Opération inverse de ``embedding_to_bytes`` (après déchiffrement en mémoire)."""
     if len(data) != EMBEDDING_BYTES:
-        raise FaceError(INVALID_EMBEDDING, f"bad length {len(data)}")
+        raise TemplateError(f"bad length {len(data)}")
     return normalize_embedding(np.frombuffer(data, dtype="<f4"))

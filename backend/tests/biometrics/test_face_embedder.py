@@ -22,8 +22,9 @@ pytestmark = pytest.mark.skipif(
 
 pytest.importorskip("insightface")
 
-from app.biometrics.face import EMBEDDING_DIM, FaceEmbedder, FaceError, cosine_score  # noqa: E402
-from app.biometrics.face.errors import MULTIPLE_FACES, NO_FACE  # noqa: E402
+from app.biometrics.errors import FACE_MULTIPLE, FACE_NONE, AcquisitionError  # noqa: E402
+from app.biometrics.face import EMBEDDING_DIM, cosine_score  # noqa: E402
+from app.biometrics.face.embedding import FaceEmbedder  # noqa: E402
 
 
 def _group_photo() -> np.ndarray:
@@ -85,18 +86,18 @@ def test_same_person_scores_higher_than_other_person(embedder, persons):
 
 def test_blank_image_has_no_face(embedder):
     blank = np.full((300, 300, 3), 127, dtype=np.uint8)
-    with pytest.raises(FaceError) as exc:
+    with pytest.raises(AcquisitionError) as exc:
         embedder.extract(_encode(blank))
-    assert exc.value.code == NO_FACE
+    assert exc.value.code == FACE_NONE
 
 
 def test_group_photo_is_rejected(embedder):
-    with pytest.raises(FaceError) as exc:
+    with pytest.raises(AcquisitionError) as exc:
         embedder.extract(_encode(_group_photo()))
-    assert exc.value.code == MULTIPLE_FACES
+    assert exc.value.code == FACE_MULTIPLE
 
 
 def test_blurred_face_is_rejected(embedder, persons):
     blurred = cv2.GaussianBlur(persons[0], (0, 0), 6)
-    with pytest.raises(FaceError):
+    with pytest.raises(AcquisitionError):
         embedder.extract(_encode(blurred))

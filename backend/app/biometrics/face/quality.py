@@ -11,10 +11,11 @@ from dataclasses import dataclass
 import cv2
 import numpy as np
 
-from .errors import FACE_TOO_SMALL, IMAGE_BLURRY, FaceError
+from ..errors import FACE_BLURRY, FACE_LOW_CONFIDENCE, FACE_TOO_SMALL, AcquisitionError
 
 MIN_FACE_PX = 80
 BLUR_THRESHOLD = 50.0  # ❓ à calibrer expérimentalement
+MIN_DET_SCORE = 0.5  # ❓ à calibrer ; confiance minimale du détecteur
 _SHARPNESS_SIZE = 112  # le visage est normalisé à cette taille avant la mesure
 
 
@@ -56,15 +57,18 @@ def assess_quality(
     *,
     min_face_px: int = MIN_FACE_PX,
     blur_threshold: float = BLUR_THRESHOLD,
+    min_det_score: float = MIN_DET_SCORE,
 ) -> QualityReport:
-    """Rend un ``QualityReport`` ou lève ``FaceError`` (visage trop petit / flou)."""
+    """Rend un ``QualityReport`` ou lève ``AcquisitionError`` (trop petit / flou / peu fiable)."""
     x1, y1, x2, y2 = bbox
     face_px = int(min(x2 - x1, y2 - y1))
     if face_px < min_face_px:
-        raise FaceError(FACE_TOO_SMALL, f"face {face_px}px < {min_face_px}px")
+        raise AcquisitionError(FACE_TOO_SMALL, f"face {face_px}px < {min_face_px}px")
 
     sharpness = face_sharpness(image_bgr, bbox)
     if sharpness < blur_threshold:
-        raise FaceError(IMAGE_BLURRY, f"sharpness {sharpness:.1f} < {blur_threshold}")
+        raise AcquisitionError(FACE_BLURRY, f"sharpness {sharpness:.1f} < {blur_threshold}")
+    if det_score < min_det_score:
+        raise AcquisitionError(FACE_LOW_CONFIDENCE, f"det_score {det_score:.2f} < {min_det_score}")
 
     return QualityReport(face_px=face_px, sharpness=sharpness, det_score=float(det_score))
