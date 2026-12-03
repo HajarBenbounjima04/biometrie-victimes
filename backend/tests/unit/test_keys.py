@@ -1,7 +1,9 @@
+
 import pytest
-import os
-from app.core.keys import KeyManager, get_keys
+
 from app.core.config import get_settings
+from app.core.keys import KeyManager
+
 
 def test_keys_loading_in_test_env(monkeypatch):
     # On force l'environnement en "test" pour que le KeyManager génère des clés éphémères

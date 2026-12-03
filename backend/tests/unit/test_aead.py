@@ -1,7 +1,10 @@
-import pytest
 import os
+
+import pytest
 from cryptography.exceptions import InvalidTag
-from app.core.aead import aead_encrypt, aead_decrypt
+
+from app.core.aead import aead_decrypt, aead_encrypt
+
 
 @pytest.fixture
 def key():

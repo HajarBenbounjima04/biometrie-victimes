@@ -1,8 +1,10 @@
+
 import pytest
-from datetime import datetime, timezone, timedelta
 from sqlalchemy.exc import IntegrityError
-from app.core.db import Base, engine, SessionLocal
-from app.storage.models import Operator, Subject, Role, OperatorStatus, SubjectStatus
+
+from app.core.db import Base, SessionLocal, engine
+from app.storage.models import Operator, OperatorStatus, Role, Subject
+
 
 @pytest.fixture(scope="module")
 def setup_db():

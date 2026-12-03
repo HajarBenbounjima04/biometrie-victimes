@@ -32,3 +32,24 @@ Codes d'erreur : `NO_FACE`, `MULTIPLE_FACES`, `FACE_TOO_SMALL`, `IMAGE_BLURRY`, 
   sur des personnes différentes se fait avec LFW (spike T02, puis T18/T21).
 - Pas de liveness en V1 (menace T1 documentée). Poids InsightFace : licence recherche ❓ à vérifier.
 - Le détecteur et l'embedding tournent sur CPU ; les temps de traitement sont donnés dans `Docs/T02_spike_face.md`.
+
+## Contrat avec l'API (PLAN_M2 §2)
+
+Interface publique : `app.biometrics.face.service` (ré-exportée par `app.biometrics.face`).
+
+| Fonction | Rôle |
+|---|---|
+| `extract_template(image_bytes)` | image JPEG/PNG → `FaceTemplate(version, embedding)` |
+| `extract_embedding_array(image_bytes)` | image → vecteur 512-d normalisé |
+| `serialize_template` / `deserialize_template` | 2049 octets (version + 512 float32), validation stricte, sans pickle |
+| `compare(a, b)` / `compare_many(probe, gallery)` | cosinus 1:1 / 1:N, dans [-1, 1] |
+
+Erreurs (`app.biometrics.errors`) :
+
+- `AcquisitionError(code)` → HTTP 422 `{"error":"acquisition_failed","code":...}` ; le texte lisible vient d'une
+  table côté API. Codes : `FACE_DECODE_ERROR`, `FACE_TOO_LARGE`, `FACE_TOO_SMALL`, `FACE_NONE`,
+  `FACE_MULTIPLE`, `FACE_BLURRY`, `FACE_LOW_CONFIDENCE`.
+- `ModelUnavailableError` → HTTP 503 générique ; `TemplateError` → HTTP 500 générique + journal.
+- `AcquisitionError.message` est un détail technique pour le journal : ne jamais le renvoyer au client.
+
+Seuils de départ à calibrer sur les données réelles : `BLUR_THRESHOLD=50`, `MIN_DET_SCORE=0.5`, `MIN_FACE_PX=80`.

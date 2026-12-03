@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .errors import MODEL_UNAVAILABLE, MULTIPLE_FACES, NO_FACE, FaceError
+from ..errors import FACE_MULTIPLE, FACE_NONE, AcquisitionError, ModelUnavailableError
 from .image_io import decode_image
 from .quality import BLUR_THRESHOLD, MIN_FACE_PX, QualityReport, assess_quality
 from .score import normalize_embedding
@@ -64,18 +64,18 @@ class FaceEmbedder:
                     )
                     app.prepare(ctx_id=-1, det_size=self._det_size)
                 except Exception as exc:  # modèle absent, import impossible, poids corrompus
-                    raise FaceError(MODEL_UNAVAILABLE, f"{type(exc).__name__}: {exc}") from exc
+                    raise ModelUnavailableError(f"{type(exc).__name__}: {exc}") from exc
                 self._app = app
         return self._app
 
     def extract_from_array(self, image_bgr: np.ndarray) -> FaceDescriptor:
-        """Extrait le descripteur d'une image BGR. Lève ``FaceError`` si inexploitable."""
+        """Extrait le descripteur d'une image BGR. Lève ``AcquisitionError`` si inexploitable."""
         app = self._ensure_loaded()
         faces = app.get(image_bgr)
         if len(faces) == 0:
-            raise FaceError(NO_FACE, "no face detected")
+            raise AcquisitionError(FACE_NONE, "no face detected")
         if len(faces) > 1:
-            raise FaceError(MULTIPLE_FACES, f"{len(faces)} faces detected")
+            raise AcquisitionError(FACE_MULTIPLE, f"{len(faces)} faces detected")
 
         face = faces[0]
         bbox = tuple(float(v) for v in face.bbox[:4])
