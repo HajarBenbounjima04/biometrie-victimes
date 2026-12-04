@@ -17,3 +17,6 @@ class OperatorCreateResponse(BaseModel):
 
 class OperatorStatusUpdate(BaseModel):
     status: OperatorStatus
+
+class PubkeyUpload(BaseModel):
+    pubkey_spki_b64: str

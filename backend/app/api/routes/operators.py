@@ -11,6 +11,9 @@ from app.security.deps import require_role
 from app.security.passwords import hash_password
 from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
 from app.storage.models import Operator, OperatorStatus
+from app.security.challenge import validate_ecdsa_pubkey
+from app.api.schemas.operators import PubkeyUpload
+from app.core.audit_port import record
 
 router = APIRouter(prefix="/operators", tags=["operators"])
 
@@ -73,3 +76,24 @@ def update_operator_status(
     db.commit()
     
     return {"status": "success", "new_status": operator.status.value}
+
+@router.post("/{operator_id}/pubkey")
+def register_pubkey(
+    operator_id: str,
+    payload: PubkeyUpload,
+    db: Session = Depends(get_session),
+    current_admin: Operator = Depends(require_role("register_pubkey"))
+):
+    operator = db.query(Operator).filter(Operator.id == operator_id).first()
+    if not operator:
+        raise HTTPException(status_code=404, detail="Opérateur introuvable.")
+
+    # Validation de la clé
+    validate_ecdsa_pubkey(payload.pubkey_spki_b64)
+    
+    operator.pubkey = payload.pubkey_spki_b64
+    db.commit()
+    
+    record("PUBKEY_REGISTERED", actor=current_admin.id, target=operator_id)
+    
+    return {"status": "success", "message": "Clé publique enregistrée."}
