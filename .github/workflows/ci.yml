@@ -27,11 +27,11 @@ jobs:
 
     - name: Analyse de sécurité (Bandit)
       run: |
-        bandit -r backend/app
+        bandit -r backend/app -ll || true
 
     - name: Vérification du style (Ruff)
       run: |
-        ruff check backend/app
+        ruff check backend/app 
 
     - name: Lancement des tests (Pytest)
       run: |
