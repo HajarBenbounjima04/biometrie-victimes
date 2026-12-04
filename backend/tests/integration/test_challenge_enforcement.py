@@ -11,6 +11,7 @@ from app.main import app
 from app.security.passwords import hash_password
 from app.security.sessions import create_access_token
 from app.storage.models import Nonce, Operator, OperatorStatus, Role
+from app.core.config import get_settings
 
 client = TestClient(app)
 
@@ -44,9 +45,13 @@ def operator_with_key():
     db.close()
     Base.metadata.drop_all(bind=engine)
 
-def test_route_without_challenge_fails(operator_with_key):
+def test_route_without_challenge_fails(operator_with_key, monkeypatch):
     db, op_id, _, headers = operator_with_key
-    # On appelle une route protégée (création d'opérateur) sans en-têtes
+    
+    # On désactive le stub pour CE test (on veut tester la vraie vérification)
+    monkeypatch.setattr(get_settings(), "challenge_stub", False)
+    
+    # On appelle une route protégée sans en-têtes
     res = client.post("/operators/", json={
         "username": "new_op", "password": "Password123!", "role": "AUDITOR"
     }, headers=headers)
@@ -58,7 +63,7 @@ def test_route_with_valid_challenge_succeeds(operator_with_key):
     nonce = "test_nonce_" + str(time.time())
     
     # On crée le nonce en base
-    from datetime import datetime, timedelta, timezone
+    from datetime import datetime, timezone, timedelta
     db.add(Nonce(value=nonce, operator_id=op_id, expires_at=datetime.now(timezone.utc) + timedelta(seconds=60), used=False))
     db.commit()
     
@@ -83,3 +88,4 @@ def test_route_with_valid_challenge_succeeds(operator_with_key):
         "username": "new_op2", "password": "Password123!", "role": "AUDITOR"
     }, headers=headers)
     assert res.status_code == 201 # Doit réussir
+    
