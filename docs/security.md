@@ -31,3 +31,10 @@ Limitation à 10 requêtes par minute par IP sur `/auth/login` et `/auth/totp` v
 - **Identité** : Si un libellé est fourni, il est chiffré avec une clé dérivée de la KEK (HKDF, `info=b"identity"`) et stocké dans une table séparée (`identity_map`), accessible uniquement par les administrateurs.
 
 **Limites** : L'effacement cryptographique (destruction de la DEK) ne couvre pas les sauvegardes faites avant la suppression. En production, un coffre-fort de clés (Vault) sera nécessaire (V3).
+
+## Défi-réponse cryptographique (T12)
+- **Enregistrement de la clé** : L'opérateur enregistre sa clé publique ECDSA P-256 (SPKI DER base64) via `POST /operators/{id}/pubkey`.
+- **Émission du nonce** : `GET /auth/challenge` génère un nonce aléatoire (128 bits) valable 60 secondes, avec un maximum de 5 nonces actifs par opérateur.
+- **Signature** : Le client signe le message `nonce|timestamp|METHOD|path` avec sa clé privée.
+- **Vérification** : Le serveur vérifie la signature (conversion P1363 → DER) et consomme le nonce de manière atomique (protection anti-rejeu).
+- **Routes protégées** : Toutes les routes sensibles (création d'opérateur, enrôlement, vérification, identification, validation) exigent un défi valide.
