@@ -9,14 +9,12 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 from fingerprint_enhancer import enhance_fingerprint
-
 from sample_io import (
     SAMPLE_COUNT,
     find_sample_paths,
     get_data_dir,
     read_grayscale_image,
 )
-
 
 SMALL_IMAGE_MAX_SIDE = 128
 UPSCALE_FACTORS = (2, 3)

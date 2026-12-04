@@ -8,7 +8,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Environnement
     env: str = "development"
-
+    challenge_stub: bool = True
+    
     # Base de données
     database_url: str = "sqlite:///./data/biometric.db"
 

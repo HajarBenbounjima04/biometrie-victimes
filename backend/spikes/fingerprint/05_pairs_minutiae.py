@@ -4,9 +4,7 @@ from typing import Sequence
 
 import numpy as np
 from fingerprint_feature_extractor import MinutiaeFeature
-
 from pair_metrics import print_summary
-
 
 SEED = 42
 PAIR_COUNT = 20

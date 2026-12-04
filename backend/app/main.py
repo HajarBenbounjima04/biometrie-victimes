@@ -2,11 +2,15 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from slowapi.errors import RateLimitExceeded
 
+from app.api.routes.auth import router as auth_router
+from app.api.routes.operators import router as operators_router
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
 from app.core.logging import setup_logging
+from app.core.ratelimit import limiter, rate_limit_handler
 
 
 @asynccontextmanager
@@ -28,7 +32,9 @@ def create_app() -> FastAPI:
         redoc_url=None,
         lifespan=lifespan
     )
-
+    app.state.limiter = limiter
+    app.add_exception_handler(RateLimitExceeded, rate_limit_handler)
+    
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.allowed_origins,
@@ -44,6 +50,9 @@ def create_app() -> FastAPI:
     def health_check():
         """Endpoint de vérification de l'état du service."""
         return {"status": "ok"}
+    
+    app.include_router(auth_router)
+    app.include_router(operators_router)
 
     return app
 

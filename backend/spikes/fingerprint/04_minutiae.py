@@ -7,14 +7,12 @@ from fingerprint_feature_extractor import (
     MinutiaeFeature,
     extract_minutiae_features,
 )
-
 from sample_io import (
     SAMPLE_COUNT,
     find_sample_paths,
     get_data_dir,
     read_grayscale_image,
 )
-
 
 MAX_SAMPLE_COUNT = 30
 MINUTIAE_THRESHOLD = 12

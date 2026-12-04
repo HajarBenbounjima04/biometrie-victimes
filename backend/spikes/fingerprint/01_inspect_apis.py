@@ -2,7 +2,6 @@
 from importlib import import_module
 from importlib.metadata import version
 
-
 MODULES = (
     ("fingerprint_enhancer", "fingerprint-enhancer"),
     ("fingerprint_feature_extractor", "fingerprint-feature-extractor"),
