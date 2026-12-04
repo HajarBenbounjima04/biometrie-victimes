@@ -22,3 +22,12 @@ Une table centrale (`PERMISSIONS` dans `security/rbac.py`) définit les droits p
 
 ## Rate Limiting
 Limitation à 10 requêtes par minute par IP sur `/auth/login` et `/auth/totp` via `slowapi`.
+
+## Hiérarchie des clés et protection des données
+
+- **KEK (Key Encryption Key)** : Clé maîtresse de 256 bits, stockée hors du dépôt (dans `secrets/`). Elle ne sert qu'à chiffrer les DEK.
+- **DEK (Data Encryption Key)** : Générée aléatoirement pour chaque gabarit biométrique. Chiffre le gabarit avec AES-256-GCM.
+- **Pseudonymisation** : Les identifiants des victimes sont hachés avec HMAC-SHA256 (clé dédiée) et tronqués pour former un pseudonyme unique (ex: `P-ABCD...`). Aucun nom n'est stocké dans la table des sujets.
+- **Identité** : Si un libellé est fourni, il est chiffré avec une clé dérivée de la KEK (HKDF, `info=b"identity"`) et stocké dans une table séparée (`identity_map`), accessible uniquement par les administrateurs.
+
+**Limites** : L'effacement cryptographique (destruction de la DEK) ne couvre pas les sauvegardes faites avant la suppression. En production, un coffre-fort de clés (Vault) sera nécessaire (V3).
