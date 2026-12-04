@@ -10,7 +10,7 @@ def setup_test_env(monkeypatch):
     """Configure l'environnement pour tous les tests."""
     # On force le mode test
     monkeypatch.setattr(get_settings(), "env", "test")
-    
+    monkeypatch.setattr(get_settings(), "challenge_stub", True)
     # On génère des clés factices en mémoire pour les tests (pas de vrais fichiers)
     monkeypatch.setattr(get_settings(), "kek_path", "test")
     monkeypatch.setattr(get_settings(), "jwt_secret_path", "test")
