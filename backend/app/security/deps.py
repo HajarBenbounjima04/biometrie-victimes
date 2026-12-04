@@ -8,6 +8,11 @@ from app.core.db import get_session
 from app.security.rbac import has_permission
 from app.security.sessions import decode_token
 from app.storage.models import Operator, OperatorStatus
+import time
+from fastapi import Request
+from app.security.challenge import verify_signature
+from app.security.replay import consume_nonce
+from app.security.policy import requires_challenge
 
 # Récupère le jeton depuis l'en-tête "Authorization: Bearer <token>"
 security_scheme = HTTPBearer()
@@ -56,17 +61,45 @@ def require_not_degraded(current_operator: Operator = Depends(get_current_operat
 
 def require_challenge():
     """
-    Version provisoire du défi cryptographique (T06.7).
-    Sera remplacée par la vraie implémentation en T12.5.
+    Dépendance réelle : vérifie les en-têtes de défi et consomme le nonce.
     """
-    def challenge_checker():
-        settings = get_settings()
-        # Si on est en dev/test et que le stub est activé, on laisse passer
-        if settings.env in ["development", "test"] and settings.challenge_stub:
+    def challenge_checker(
+        request: Request,
+        current_operator: Operator = Depends(get_current_operator),
+        db: Session = Depends(get_session)
+    ):
+        # Si la route n'a pas besoin de défi, on laisse passer (on vérifie via la requête)
+        if not requires_challenge(request.method, request.url.path):
             return True
-        # Sinon, on bloque pour l'instant (501 Not Implemented)
-        raise HTTPException(
-            status_code=501, 
-            detail="Le défi cryptographique n'est pas encore implémenté."
-        )
+
+        nonce = request.headers.get("X-Challenge-Nonce")
+        timestamp = request.headers.get("X-Challenge-Timestamp")
+        signature = request.headers.get("X-Challenge-Signature")
+
+        if not (nonce and timestamp and signature):
+            raise HTTPException(status_code=401, detail="En-têtes de défi manquants.")
+
+        # 1. Vérifier le timestamp (décalage max 60s)
+        try:
+            ts = int(timestamp)
+            now = int(time.time())
+            if abs(now - ts) > 60:
+                raise HTTPException(status_code=401, detail="Horodatage expiré.")
+        except ValueError:
+            raise HTTPException(status_code=401, detail="Horodatage invalide.")
+
+        # 2. Reconstruire le message signé (format WebCrypto)
+        message = f"{nonce}|{timestamp}|{request.method}|{request.url.path}"
+
+        # 3. Vérifier la signature avec la clé publique de l'opérateur
+        if not current_operator.pubkey:
+            raise HTTPException(status_code=401, detail="Aucune clé publique enregistrée pour cet opérateur.")
+            
+        if not verify_signature(current_operator.pubkey, message, signature):
+            raise HTTPException(status_code=401, detail="Signature cryptographique invalide.")
+
+        # 4. Consommer le nonce (anti-rejeu atomique)
+        consume_nonce(db, current_operator.id, nonce)
+
+        return True
     return challenge_checker

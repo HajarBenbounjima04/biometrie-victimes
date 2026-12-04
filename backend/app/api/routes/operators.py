@@ -5,14 +5,14 @@ from app.api.schemas.operators import (
     OperatorCreateRequest,
     OperatorCreateResponse,
     OperatorStatusUpdate,
+    PubkeyUpload
 )
 from app.core.db import get_session
-from app.security.deps import require_role
+from app.security.deps import require_role, require_challenge
 from app.security.passwords import hash_password
 from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
-from app.storage.models import Operator, OperatorStatus
 from app.security.challenge import validate_ecdsa_pubkey
-from app.api.schemas.operators import PubkeyUpload
+from app.storage.models import Operator, OperatorStatus
 from app.core.audit_port import record
 
 router = APIRouter(prefix="/operators", tags=["operators"])
@@ -21,7 +21,8 @@ router = APIRouter(prefix="/operators", tags=["operators"])
 def create_operator(
     payload: OperatorCreateRequest,
     db: Session = Depends(get_session),
-    current_admin: Operator = Depends(require_role("create_operator"))
+    current_admin: Operator = Depends(require_role("create_operator")),
+    _: bool = Depends(require_challenge())
 ):
     # Vérifier si le nom d'utilisateur existe déjà
     existing = db.query(Operator).filter(Operator.username == payload.username).first()
@@ -62,7 +63,8 @@ def update_operator_status(
     operator_id: str,
     payload: OperatorStatusUpdate,
     db: Session = Depends(get_session),
-    current_admin: Operator = Depends(require_role("change_operator_status"))
+    current_admin: Operator = Depends(require_role("change_operator_status")),
+    _: bool = Depends(require_challenge()) # <-- AJOUT
 ):
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     if not operator:
