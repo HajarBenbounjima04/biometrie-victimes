@@ -7,6 +7,7 @@ from .errors import FP_TOO_FEW_MINUTIAE, AcquisitionError
 
 MIN_FEATURES = 12
 MAX_FEATURES = 80
+SIFT_DESCRIPTOR_SIZE = 128
 
 
 def extract_features(img: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
