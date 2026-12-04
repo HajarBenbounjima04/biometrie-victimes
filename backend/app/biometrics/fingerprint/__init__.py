@@ -8,6 +8,7 @@ from .errors import (
     FP_TOO_SMALL,
     AcquisitionError,
 )
+from .features import extract_features
 from .quality import QualityReport, check_quality
 from .service import (
     compare,
@@ -16,7 +17,7 @@ from .service import (
     extract_template,
     serialize_template,
 )
-from .template import FingerprintTemplate, Minutia
+from .template import FingerprintTemplate
 
 __all__ = [
     "AcquisitionError",
@@ -26,12 +27,12 @@ __all__ = [
     "FP_TOO_LARGE",
     "FP_TOO_SMALL",
     "FingerprintTemplate",
-    "Minutia",
     "QualityReport",
     "compare",
     "compare_many",
     "check_quality",
     "deserialize_template",
     "extract_template",
+    "extract_features",
     "serialize_template",
 ]
