@@ -1,11 +1,14 @@
-import pytest
 import threading
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
+
+import pytest
 from fastapi import HTTPException
-from app.core.db import Base, engine, SessionLocal
-from app.storage.models import Nonce, Operator, Role, OperatorStatus
-from app.security.replay import consume_nonce
+
+from app.core.db import Base, SessionLocal, engine
 from app.security.passwords import hash_password
+from app.security.replay import consume_nonce
+from app.storage.models import Nonce, Operator, OperatorStatus, Role
+
 
 @pytest.fixture
 def db():
@@ -72,8 +75,11 @@ def test_concurrent_nonce_consumption(db):
 
     # On lance 5 threads en même temps
     threads = [threading.Thread(target=try_consume) for _ in range(5)]
-    for t in threads: t.start()
-    for t in threads: t.join()
+    
+    for t in threads: 
+        t.start()
+    for t in threads: 
+        t.join()
 
     # Exactement un seul thread doit avoir réussi
     assert results.count(True) == 1

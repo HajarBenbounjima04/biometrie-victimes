@@ -1,7 +1,9 @@
+
 import pytest
-import os
 from cryptography.exceptions import InvalidTag
-from app.storage.crypto import encrypt_template, decrypt_template, EncryptedBlob
+
+from app.storage.crypto import EncryptedBlob, decrypt_template, encrypt_template
+
 
 def test_encrypt_decrypt_roundtrip():
     plaintext = b"Template secret (embedding 512-d)"

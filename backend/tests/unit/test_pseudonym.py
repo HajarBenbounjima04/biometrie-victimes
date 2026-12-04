@@ -1,6 +1,7 @@
 import uuid
-import pytest
+
 from app.storage.pseudonym import make_pseudonym
+
 
 def test_pseudonym_format():
     test_uuid = uuid.uuid4()

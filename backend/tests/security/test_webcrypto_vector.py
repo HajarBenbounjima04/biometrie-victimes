@@ -1,8 +1,11 @@
 import base64
 import time
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
+
 from app.security.challenge import verify_signature
+
 
 def test_webcrypto_compatibility():
     """

@@ -1,8 +1,11 @@
-import pytest
 import base64
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+import pytest
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
+
 from app.security.challenge import verify_signature
+
 
 @pytest.fixture
 def keypair():

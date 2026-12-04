@@ -1,8 +1,23 @@
 import pytest
-from app.storage.repository import create_subject, add_template, iter_active_templates, revoke_subject, delete_subject
-from app.storage.models import Modality, TemplateStatus, SubjectStatus, Operator, Role, OperatorStatus
-from app.core.db import Base, engine, SessionLocal
+
+from app.core.db import Base, SessionLocal, engine
 from app.security.passwords import hash_password
+from app.storage.models import (
+    Modality,
+    Operator,
+    OperatorStatus,
+    Role,
+    SubjectStatus,
+    TemplateStatus,
+)
+from app.storage.repository import (
+    add_template,
+    create_subject,
+    delete_subject,
+    iter_active_templates,
+    revoke_subject,
+)
+
 
 @pytest.fixture
 def db():

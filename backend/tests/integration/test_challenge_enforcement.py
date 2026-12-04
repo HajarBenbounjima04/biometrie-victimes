@@ -1,14 +1,16 @@
-import pytest
 import base64
 import time
-from cryptography.hazmat.primitives.asymmetric import ec, utils
+
+import pytest
 from cryptography.hazmat.primitives import hashes, serialization
+from cryptography.hazmat.primitives.asymmetric import ec, utils
 from fastapi.testclient import TestClient
+
+from app.core.db import Base, SessionLocal, engine
 from app.main import app
-from app.storage.models import Operator, Role, OperatorStatus, Nonce
 from app.security.passwords import hash_password
 from app.security.sessions import create_access_token
-from app.core.db import SessionLocal, Base, engine
+from app.storage.models import Nonce, Operator, OperatorStatus, Role
 
 client = TestClient(app)
 
@@ -56,7 +58,7 @@ def test_route_with_valid_challenge_succeeds(operator_with_key):
     nonce = "test_nonce_" + str(time.time())
     
     # On crée le nonce en base
-    from datetime import datetime, timezone, timedelta
+    from datetime import datetime, timedelta, timezone
     db.add(Nonce(value=nonce, operator_id=op_id, expires_at=datetime.now(timezone.utc) + timedelta(seconds=60), used=False))
     db.commit()
     

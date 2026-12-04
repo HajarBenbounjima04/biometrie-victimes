@@ -1,15 +1,17 @@
 import base64
 import secrets
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
+
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.asymmetric import ec, utils
 from cryptography.hazmat.primitives.serialization import load_der_public_key
-from cryptography.hazmat.primitives.asymmetric import ec
 from fastapi import HTTPException
 from sqlalchemy.orm import Session
-from app.storage.models import Nonce
+
 from app.core.config import get_settings
-from cryptography.hazmat.primitives.asymmetric import ec, utils
-from cryptography.hazmat.primitives import hashes
-from cryptography.exceptions import InvalidSignature
+from app.storage.models import Nonce
+
 
 def validate_ecdsa_pubkey(b64_key: str) -> str:
     """
@@ -44,7 +46,7 @@ def issue_nonce(session: Session, operator_id: str) -> str:
     # Vérifier la limite de 5 nonces
     active_nonces = session.query(Nonce).filter(
         Nonce.operator_id == operator_id,
-        Nonce.used == False
+        ~Nonce.used
     ).count()
     
     if active_nonces >= 5:

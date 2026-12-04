@@ -4,10 +4,18 @@ import jwt
 from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 
-from app.api.schemas.auth import LoginRequest, RefreshRequest, TokenResponse, TotpRequest
+from app.api.schemas.auth import (
+    ChallengeResponse,
+    LoginRequest,
+    RefreshRequest,
+    TokenResponse,
+    TotpRequest,
+)
 from app.core.audit_port import record
 from app.core.db import get_session
 from app.core.ratelimit import limiter
+from app.security.challenge import issue_nonce
+from app.security.deps import get_current_operator
 from app.security.passwords import verify_dummy_password, verify_password
 from app.security.sessions import (
     create_access_token,
@@ -141,3 +149,12 @@ def logout(payload: RefreshRequest, db: Session = Depends(get_session)):
         pass
         
     return {"status": "logged_out"}
+
+@router.get("/challenge", response_model=ChallengeResponse)
+def get_challenge(
+    db: Session = Depends(get_session),
+    current_operator: Operator = Depends(get_current_operator)
+):
+    nonce = issue_nonce(db, current_operator.id)
+    return ChallengeResponse(nonce=nonce)
+

@@ -1,9 +1,12 @@
 from datetime import datetime, timezone
-from sqlalchemy.orm import Session
-from sqlalchemy import update
-from app.storage.models import Nonce
-from app.core.audit_port import record
+
 from fastapi import HTTPException
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+
+from app.core.audit_port import record
+from app.storage.models import Nonce
+
 
 def consume_nonce(session: Session, operator_id: str, nonce_value: str) -> bool:
     """
@@ -18,7 +21,7 @@ def consume_nonce(session: Session, operator_id: str, nonce_value: str) -> bool:
         .where(
             Nonce.value == nonce_value,
             Nonce.operator_id == operator_id,
-            Nonce.used == False,
+            ~Nonce.used,
             Nonce.expires_at > now
         )
         .values(used=True)

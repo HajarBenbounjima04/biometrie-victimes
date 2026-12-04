@@ -5,15 +5,15 @@ from app.api.schemas.operators import (
     OperatorCreateRequest,
     OperatorCreateResponse,
     OperatorStatusUpdate,
-    PubkeyUpload
+    PubkeyUpload,
 )
+from app.core.audit_port import record
 from app.core.db import get_session
-from app.security.deps import require_role, require_challenge
+from app.security.challenge import validate_ecdsa_pubkey
+from app.security.deps import require_challenge, require_role
 from app.security.passwords import hash_password
 from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
-from app.security.challenge import validate_ecdsa_pubkey
 from app.storage.models import Operator, OperatorStatus
-from app.core.audit_port import record
 
 router = APIRouter(prefix="/operators", tags=["operators"])
 
