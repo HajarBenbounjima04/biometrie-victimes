@@ -1,5 +1,12 @@
 import pytest
-from app.security.passwords import hash_password, verify_password, needs_rehash, verify_dummy_password
+
+from app.security.passwords import (
+    hash_password,
+    needs_rehash,
+    verify_dummy_password,
+    verify_password,
+)
+
 
 def test_hash_and_verify():
     password = "SuperSecret123!"

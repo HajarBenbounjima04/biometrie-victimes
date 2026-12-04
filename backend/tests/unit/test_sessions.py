@@ -1,9 +1,14 @@
-import pytest
-import jwt
 import time
+
+import jwt
+import pytest
+
 from app.security.sessions import (
-    create_pre_token, create_access_token, create_refresh_token, decode_token
+    create_access_token,
+    create_refresh_token,
+    decode_token,
 )
+
 
 def test_create_and_decode_access_token():
     token = create_access_token(operator_id="user123", role="ADMIN", degraded=False)

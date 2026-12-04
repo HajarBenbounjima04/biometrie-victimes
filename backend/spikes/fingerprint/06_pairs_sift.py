@@ -3,9 +3,7 @@ from typing import Any
 
 import cv2
 import numpy as np
-
 from pair_metrics import print_summary
-
 
 SEED = 42
 PAIR_COUNT = 20

@@ -1,11 +1,14 @@
-import pytest
+
 import pyotp
-import time
-from unittest.mock import patch
+
 from app.security.totp import (
-    generate_totp_secret, encrypt_totp_secret, decrypt_totp_secret, 
-    verify_totp_code, get_provisioning_uri
+    decrypt_totp_secret,
+    encrypt_totp_secret,
+    generate_totp_secret,
+    get_provisioning_uri,
+    verify_totp_code,
 )
+
 
 def test_totp_encryption_roundtrip():
     secret = generate_totp_secret()

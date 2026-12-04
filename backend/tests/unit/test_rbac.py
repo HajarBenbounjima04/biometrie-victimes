@@ -1,6 +1,6 @@
-import pytest
 from app.security.rbac import has_permission
 from app.storage.models import Role
+
 
 def test_admin_permissions():
     assert has_permission(Role.ADMIN, "create_operator") is True

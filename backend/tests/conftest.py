@@ -1,8 +1,9 @@
+
 import pytest
-import os
-import secrets
+
 from app.core.config import get_settings
-from app.core.db import Base, engine, SessionLocal
+from app.core.db import Base, SessionLocal, engine
+
 
 @pytest.fixture(autouse=True)
 def setup_test_env(monkeypatch):
