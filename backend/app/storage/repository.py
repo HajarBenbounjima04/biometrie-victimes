@@ -1,15 +1,23 @@
 import uuid
-from datetime import datetime, timezone
-from sqlalchemy.orm import Session
-from sqlalchemy import desc
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
-from cryptography.hazmat.primitives import hashes
 
-from app.storage.models import Subject, Template, IdentityMap, SubjectStatus, TemplateStatus, Modality
-from app.storage.pseudonym import make_pseudonym
-from app.storage.crypto import encrypt_template, decrypt_template, EncryptedBlob
-from app.core.aead import aead_encrypt, aead_decrypt
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from sqlalchemy import desc
+from sqlalchemy.orm import Session
+
+from app.core.aead import aead_encrypt
 from app.core.keys import get_keys
+from app.storage.crypto import EncryptedBlob, decrypt_template, encrypt_template
+from app.storage.models import (
+    IdentityMap,
+    Modality,
+    Subject,
+    SubjectStatus,
+    Template,
+    TemplateStatus,
+)
+from app.storage.pseudonym import make_pseudonym
+
 
 def _derive_identity_key() -> bytes:
     """Dérive une clé pour chiffrer les identités (labels)."""

@@ -1,7 +1,10 @@
 from dataclasses import dataclass
+
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from app.core.aead import aead_encrypt, aead_decrypt
+
+from app.core.aead import aead_decrypt, aead_encrypt
 from app.core.keys import get_keys
+
 
 @dataclass
 class EncryptedBlob:
