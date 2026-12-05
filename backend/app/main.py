@@ -4,8 +4,10 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
+from app.api.biometric_errors import register_biometric_handlers
 from app.api.routes.auth import router as auth_router
 from app.api.routes.operators import router as operators_router
+from app.api.routes.subjects import router as subjects_router
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
@@ -45,6 +47,7 @@ def create_app() -> FastAPI:
 
     app.add_exception_handler(AppError, app_error_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
+    register_biometric_handlers(app)
 
     @app.get("/health", tags=["system"])
     def health_check():
@@ -53,6 +56,7 @@ def create_app() -> FastAPI:
     
     app.include_router(auth_router)
     app.include_router(operators_router)
+    app.include_router(subjects_router)
 
     return app
 
