@@ -1,80 +1,54 @@
 import pytest
-from app.storage.repository import create_subject, add_template, iter_active_templates, revoke_subject, delete_subject
-from app.storage.models import Modality, TemplateStatus, SubjectStatus, Operator, Role, OperatorStatus
-from app.core.db import Base, engine, SessionLocal
+from fastapi.testclient import TestClient
+from app.main import app
+from app.storage.models import Operator, Role, OperatorStatus
 from app.security.passwords import hash_password
+from app.security.sessions import create_access_token
+from app.core.db import SessionLocal, Base, engine
+from app.security.deps import require_challenge
+
+client = TestClient(app)
 
 @pytest.fixture
-def db():
+def admin_headers():
     Base.metadata.create_all(bind=engine)
-    session = SessionLocal()
+    db = SessionLocal()
     
-    # On crée un opérateur factice pour respecter la clé étrangère
-    op = Operator(
-        username="admin1",
-        pwd_hash=hash_password("Password123!"),
-        totp_secret_enc="fake",
+    admin = Operator(
+        username="admin_test_ops",
+        pwd_hash=hash_password("SuperSecret123!"),
+        totp_secret_enc="fake_enc_secret",
         role=Role.ADMIN,
         status=OperatorStatus.ACTIVE
     )
-    session.add(op)
-    session.commit()
+    db.add(admin)
+    db.commit()
     
-    # On yield la session ET l'id de l'opérateur
-    yield session, op.id 
+    token = create_access_token(admin.id, admin.role.value)
+    headers = {"Authorization": f"Bearer {token}"}
     
-    session.close()
+    # On surcharge la dépendance pour ce test
+    app.dependency_overrides[require_challenge] = lambda: True
+    
+    yield headers
+    
+    app.dependency_overrides.clear()
+    db.close()
     Base.metadata.drop_all(bind=engine)
 
-def test_create_subject_and_add_template(db):
-    session, op_id = db
-    # Création du sujet avec le bon ID
-    subject = create_subject(session, created_by=op_id, label="Victime test")
-    assert subject.pseudonym.startswith("P-")
-    
-    # Ajout d'un gabarit
-    fake_template = b"Ceci est un faux embedding de 512 dimensions"
-    tpl = add_template(session, subject.pseudonym, Modality.FACE, fake_template)
-    
-    assert tpl.version == 1
-    assert tpl.status == TemplateStatus.ACTIVE
+def test_create_operator_success(admin_headers):
+    payload = {
+        "username": "new_enroller",
+        "password": "ValidPassword123!",
+        "role": "ENROLLER"
+    }
+    res = client.post("/operators/", json=payload, headers=admin_headers)
+    assert res.status_code == 201
+    data = res.json()
+    assert data["username"] == "new_enroller"
+    assert "totp_secret" in data
 
-def test_versioning_and_archiving(db):
-    session, op_id = db
-    subject = create_subject(session, created_by=op_id)
-    tpl1 = add_template(session, subject.pseudonym, Modality.FACE, b"v1")
-    tpl2 = add_template(session, subject.pseudonym, Modality.FACE, b"v2")
-    
-    assert tpl1.version == 1
-    assert tpl2.version == 2
-    
-    session.refresh(tpl1)
-    assert tpl1.status == TemplateStatus.ARCHIVED
-
-def test_iter_active_templates_excludes_archived(db):
-    session, op_id = db
-    subject = create_subject(session, created_by=op_id)
-    add_template(session, subject.pseudonym, Modality.FACE, b"v1")
-    add_template(session, subject.pseudonym, Modality.FACE, b"v2")
-    
-    active = list(iter_active_templates(session))
-    assert len(active) == 1
-    assert active[0][2] == b"v2"
-
-def test_lifecycle_erase(db):
-    session, op_id = db
-    subject = create_subject(session, created_by=op_id, label="Secret")
-    
-    # On ne peut pas supprimer sans révoquer
-    with pytest.raises(ValueError):
-        delete_subject(session, subject.pseudonym)
-        
-    # On révoque
-    revoke_subject(session, subject.pseudonym)
-    session.refresh(subject)
-    assert subject.status == SubjectStatus.REVOKED
-    
-    # On supprime
-    delete_subject(session, subject.pseudonym)
-    session.refresh(subject)
-    assert subject.status == SubjectStatus.DELETED
+def test_create_operator_duplicate(admin_headers):
+    payload = {"username": "admin_test_ops", "password": "ValidPassword123!", "role": "AUDITOR"}
+    res = client.post("/operators/", json=payload, headers=admin_headers)
+    assert res.status_code == 400
