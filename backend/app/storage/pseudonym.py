@@ -1,8 +1,10 @@
-import hmac
-import hashlib
 import base64
+import hashlib
+import hmac
 import uuid
+
 from app.core.keys import get_keys
+
 
 def make_pseudonym(subject_uuid: uuid.UUID) -> str:
     """
