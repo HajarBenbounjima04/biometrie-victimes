@@ -51,6 +51,7 @@ async def enroll_subject(
     label: Annotated[str | None, Form(max_length=MAX_LABEL_LENGTH)] = None,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
+    _challenge: bool = Depends(require_challenge),
 ):
     # On extrait AVANT de créer le sujet : une image refusée ne laisse aucun sujet orphelin.
     data = await _extract_or_audit(image, operator, "ENROLL_FAILED")
@@ -67,6 +68,7 @@ async def reenroll_face(
     image: Annotated[UploadFile, File(description="Nouvelle photo JPEG/PNG du visage")],
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
+    _challenge: bool = Depends(require_challenge),
 ):
     _get_subject_or_404(db, pseudonym)
     data = await _extract_or_audit(image, operator, "REENROLL_FAILED", target=pseudonym)
@@ -108,7 +110,7 @@ def revoke_subject(
     pseudonym: str,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("revoke_subject")),
-    _challenge: bool = Depends(require_challenge()),
+    _challenge: bool = Depends(require_challenge),
 ):
     _get_subject_or_404(db, pseudonym)
     repository.revoke_subject(db, pseudonym)
@@ -121,7 +123,7 @@ def delete_subject(
     pseudonym: str,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("delete_subject")),
-    _challenge: bool = Depends(require_challenge()),
+    _challenge: bool = Depends(require_challenge),
 ):
     _get_subject_or_404(db, pseudonym)
     try:
