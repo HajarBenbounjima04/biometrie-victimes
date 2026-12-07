@@ -1,101 +1,136 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+import uuid
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+from sqlalchemy import desc
 from sqlalchemy.orm import Session
 
-from app.api.schemas.operators import (
-    OperatorCreateRequest,
-    OperatorCreateResponse,
-    OperatorStatusUpdate,
-    PubkeyUpload,
+from app.core.aead import aead_encrypt
+from app.core.keys import get_keys
+from app.storage.crypto import EncryptedBlob, decrypt_template, encrypt_template
+from app.storage.models import (
+    IdentityMap,
+    Modality,
+    Subject,
+    SubjectStatus,
+    Template,
+    TemplateStatus,
 )
-from app.core.audit_port import record
-from app.core.db import get_session
-from app.security.challenge import validate_ecdsa_pubkey
-from app.security.deps import require_challenge, require_role
-from app.security.passwords import hash_password
-from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
-from app.storage.models import Operator, OperatorStatus
+from app.storage.pseudonym import make_pseudonym
 
-router = APIRouter(prefix="/operators", tags=["operators"])
+def _derive_identity_key() -> bytes:
+    """Dérive une clé pour chiffrer les identités (labels)."""
+    kek = get_keys().kek
+    hkdf = HKDF(
+        algorithm=hashes.SHA256(),
+        length=32,
+        salt=None,
+        info=b"identity",
+    )
+    return hkdf.derive(kek)
 
-@router.post("/", response_model=OperatorCreateResponse, status_code=status.HTTP_201_CREATED)
-def create_operator(
-    payload: OperatorCreateRequest,
-    db: Session = Depends(get_session),
-    current_admin: Operator = Depends(require_role("create_operator")),
-    _: bool = Depends(require_challenge)  # <-- SANS PARENTHÈSES
-):
+def create_subject(session: Session, created_by: str, label: str = None) -> Subject:
+    """Crée un nouveau sujet (victime) avec un pseudonyme unique."""
+    internal_uuid = uuid.uuid4()
+    pseudonym = make_pseudonym(internal_uuid)
     
-    existing = db.query(Operator).filter(Operator.username == payload.username).first()
+    existing = session.query(Subject).filter(Subject.pseudonym == pseudonym).first()
     if existing:
-        raise HTTPException(status_code=400, detail="Ce nom d'utilisateur est déjà pris.")
+        raise ValueError("Collision de pseudonyme détectée.")
 
-
-    pwd_hash = hash_password(payload.password)
-    
-    
-    raw_totp_secret = generate_totp_secret()
-    enc_totp_secret = encrypt_totp_secret(raw_totp_secret)
-    totp_uri = get_provisioning_uri(raw_totp_secret, payload.username)
-
-
-    new_op = Operator(
-        username=payload.username,
-        pwd_hash=pwd_hash,
-        totp_secret_enc=enc_totp_secret,
-        role=payload.role,
-        status=OperatorStatus.ACTIVE
+    subject = Subject(
+        pseudonym=pseudonym,
+        status=SubjectStatus.ACTIVE,
+        created_by=created_by
     )
-    db.add(new_op)
-    db.commit()
-    db.refresh(new_op)
+    session.add(subject)
+    session.flush() 
+    
+    if label:
+        key = _derive_identity_key()
+        enc_label = aead_encrypt(key, label.encode("utf-8"))
+        identity = IdentityMap(
+            pseudonym=pseudonym,
+            label_enc=enc_label.hex()
+        )
+        session.add(identity)
+        
+    session.commit()
+    return subject
 
-
-    return OperatorCreateResponse(
-        id=new_op.id,
-        username=new_op.username,
-        role=new_op.role.value,
-        totp_secret=raw_totp_secret,
-        totp_uri=totp_uri
+def add_template(session: Session, pseudonym: str, modality: Modality, plaintext: bytes) -> Template:
+    """Ajoute un nouveau gabarit biométrique (chiffré) à un sujet."""
+    subject = session.query(Subject).filter(Subject.pseudonym == pseudonym).first()
+    if not subject or subject.status != SubjectStatus.ACTIVE:
+        raise ValueError("Sujet introuvable ou inactif.")
+        
+    last_template = session.query(Template).filter(
+        Template.pseudonym == pseudonym,
+        Template.modality == modality
+    ).order_by(desc(Template.version)).first()
+    
+    new_version = 1 if not last_template else last_template.version + 1
+    
+    if last_template and last_template.status == TemplateStatus.ACTIVE:
+        last_template.status = TemplateStatus.ARCHIVED
+        
+    aad = f"{pseudonym}|{modality.value}|{new_version}".encode("utf-8")
+    blob = encrypt_template(plaintext, aad)
+    
+    template = Template(
+        pseudonym=pseudonym,
+        modality=modality,
+        version=new_version,
+        ciphertext=blob.ciphertext.hex(),
+        wrapped_dek=blob.wrapped_dek.hex(),
+        status=TemplateStatus.ACTIVE
     )
+    session.add(template)
+    session.commit()
+    return template
 
-@router.patch("/{operator_id}/status")
-def update_operator_status(
-    operator_id: str,
-    payload: OperatorStatusUpdate,
-    db: Session = Depends(get_session),
-    current_admin: Operator = Depends(require_role("change_operator_status")),
-    _: bool = Depends(require_challenge)  # <-- SANS PARENTHÈSES
-):
-    operator = db.query(Operator).filter(Operator.id == operator_id).first()
-    if not operator:
-        raise HTTPException(status_code=404, detail="Opérateur introuvable.")
+def iter_active_templates(session: Session, modality: Modality = None):
+    """Générateur qui parcourt tous les gabarits actifs."""
+    query = session.query(Template).filter(Template.status == TemplateStatus.ACTIVE)
+    if modality:
+        query = query.filter(Template.modality == modality)
+        
+    for tpl in query:
+        aad = f"{tpl.pseudonym}|{tpl.modality.value}|{tpl.version}".encode("utf-8")
+        blob = EncryptedBlob(ciphertext=bytes.fromhex(tpl.ciphertext), wrapped_dek=bytes.fromhex(tpl.wrapped_dek))
+        
+        try:
+            plaintext = decrypt_template(blob, aad)
+            yield tpl.pseudonym, tpl.modality, plaintext
+        except Exception:
+            continue
 
+def revoke_subject(session: Session, pseudonym: str):
+    """Révoque un sujet et tous ses gabarits."""
+    subject = session.query(Subject).filter(Subject.pseudonym == pseudonym).first()
+    if not subject:
+        raise ValueError("Sujet introuvable.")
+        
+    subject.status = SubjectStatus.REVOKED
+    session.query(Template).filter(Template.pseudonym == pseudonym).update({
+        Template.status: TemplateStatus.REVOKED
+    })
+    session.commit()
 
-    if operator.id == current_admin.id and payload.status != OperatorStatus.ACTIVE:
-        raise HTTPException(status_code=400, detail="Vous ne pouvez pas désactiver votre propre compte.")
-
-    operator.status = payload.status
-    db.commit()
-    
-    return {"status": "success", "new_status": operator.status.value}
-
-@router.post("/{operator_id}/pubkey")
-def register_pubkey(
-    operator_id: str,
-    payload: PubkeyUpload,
-    db: Session = Depends(get_session),
-    current_admin: Operator = Depends(require_role("register_pubkey"))
-):
-    operator = db.query(Operator).filter(Operator.id == operator_id).first()
-    if not operator:
-        raise HTTPException(status_code=404, detail="Opérateur introuvable.")
-
-
-    validate_ecdsa_pubkey(payload.pubkey_spki_b64)
-    
-    operator.pubkey = payload.pubkey_spki_b64
-    db.commit()
-    
-    record("PUBKEY_REGISTERED", actor=current_admin.id, target=operator_id)
-    
-    return {"status": "success", "message": "Clé publique enregistrée."}
+def delete_subject(session: Session, pseudonym: str):
+    """Effacement cryptographique (le sujet doit être révoqué)."""
+    subject = session.query(Subject).filter(Subject.pseudonym == pseudonym).first()
+    if not subject:
+        raise ValueError("Sujet introuvable.")
+    if subject.status != SubjectStatus.REVOKED:
+        raise ValueError("Le sujet doit être révoqué avant d'être supprimé.")
+        
+    templates = session.query(Template).filter(Template.pseudonym == pseudonym).all()
+    for tpl in templates:
+        tpl.ciphertext = "DELETED"
+        tpl.wrapped_dek = "DELETED"
+        tpl.status = TemplateStatus.DELETED
+        
+    session.query(IdentityMap).filter(IdentityMap.pseudonym == pseudonym).delete()
+    subject.status = SubjectStatus.DELETED
+    session.commit()

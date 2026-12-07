@@ -2,6 +2,7 @@
 testpaths = ["tests"]
 python_files = "test_*.py"
 pythonpath = ["."]
+markers = ["dataset: requires local biometric data; skipped when DATA_DIR is absent"]
 
 [tool.ruff]
 line-length = 100

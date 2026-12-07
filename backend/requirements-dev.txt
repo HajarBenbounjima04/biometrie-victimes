@@ -1,7 +1,7 @@
 -r requirements.txt
-pytest
-pytest-cov
-httpx
-ruff
-bandit
-pip-audit
+pytest==9.2.0
+pytest-cov==7.1.0
+httpx==0.29.0
+ruff==0.17.6
+bandit==1.9.4
+pip-audit==2.10.1
