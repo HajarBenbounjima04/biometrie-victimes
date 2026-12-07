@@ -9,3 +9,4 @@ argon2-cffi
 pyotp
 PyJWT
 slowapi
+python-multipart
