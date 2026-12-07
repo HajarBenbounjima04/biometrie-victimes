@@ -1,17 +1,9 @@
 import uuid
-from sqlalchemy.orm import Session
-from sqlalchemy import desc
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
 from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from sqlalchemy import desc
 from sqlalchemy.orm import Session
-
-from app.storage.models import Subject, Template, IdentityMap, SubjectStatus, TemplateStatus, Modality
-from app.storage.pseudonym import make_pseudonym
-from app.storage.crypto import encrypt_template, decrypt_template, EncryptedBlob
-from app.core.aead import aead_encrypt
 
 from app.core.aead import aead_encrypt
 from app.core.keys import get_keys
@@ -25,8 +17,6 @@ from app.storage.models import (
     TemplateStatus,
 )
 from app.storage.pseudonym import make_pseudonym
-
-
 
 
 def _derive_identity_key() -> bytes:
