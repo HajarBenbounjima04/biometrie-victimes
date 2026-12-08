@@ -22,21 +22,17 @@ def create_operator(
     payload: OperatorCreateRequest,
     db: Session = Depends(get_session),
     current_admin: Operator = Depends(require_role("create_operator")),
-    _: bool = Depends(require_challenge)  # <-- SANS PARENTHÈSES
+    _: bool = Depends(require_challenge)
 ):
-    
     existing = db.query(Operator).filter(Operator.username == payload.username).first()
     if existing:
         raise HTTPException(status_code=400, detail="Ce nom d'utilisateur est déjà pris.")
 
-
     pwd_hash = hash_password(payload.password)
-    
     
     raw_totp_secret = generate_totp_secret()
     enc_totp_secret = encrypt_totp_secret(raw_totp_secret)
     totp_uri = get_provisioning_uri(raw_totp_secret, payload.username)
-
 
     new_op = Operator(
         username=payload.username,
@@ -48,7 +44,6 @@ def create_operator(
     db.add(new_op)
     db.commit()
     db.refresh(new_op)
-
 
     return OperatorCreateResponse(
         id=new_op.id,
@@ -64,12 +59,11 @@ def update_operator_status(
     payload: OperatorStatusUpdate,
     db: Session = Depends(get_session),
     current_admin: Operator = Depends(require_role("change_operator_status")),
-    _: bool = Depends(require_challenge)  # <-- SANS PARENTHÈSES
+    _: bool = Depends(require_challenge)
 ):
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     if not operator:
         raise HTTPException(status_code=404, detail="Opérateur introuvable.")
-
 
     if operator.id == current_admin.id and payload.status != OperatorStatus.ACTIVE:
         raise HTTPException(status_code=400, detail="Vous ne pouvez pas désactiver votre propre compte.")
@@ -89,7 +83,6 @@ def register_pubkey(
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     if not operator:
         raise HTTPException(status_code=404, detail="Opérateur introuvable.")
-
 
     validate_ecdsa_pubkey(payload.pubkey_spki_b64)
     
