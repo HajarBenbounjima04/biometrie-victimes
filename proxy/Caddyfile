@@ -1,0 +1,29 @@
+{
+    # Désactiver l'administration à distance (sécurité)
+    admin off
+}
+
+https://localhost:8443 {
+    # Certificats SSL locaux (montés depuis le dossier certs/)
+    tls /etc/caddy/certs/localhost.pem /etc/caddy/certs/localhost-key.pem
+
+    # En-têtes de sécurité
+    header {
+        Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
+        Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "no-referrer"
+        Permissions-Policy "camera=(self)"
+        -Server
+    }
+
+    # Redirection de /api/* vers le backend (en retirant /api)
+    handle_path /api/* {
+        reverse_proxy backend:8000
+    }
+
+    # Pour l'instant, on ne sert pas le frontend (M4 le fera en T17.3)
+    handle {
+        respond "Frontend non disponible" 404
+    }
+}
