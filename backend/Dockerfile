@@ -1,5 +1,12 @@
 FROM python:3.11-slim
 
+# Installation des dépendances système pour OpenCV
+RUN apt-get update && apt-get install -y \
+    libgl1 \
+    libglib2.0-0 \
+    libxcb1 \
+    && rm -rf /var/lib/apt/lists/*
+
 # Création d'un utilisateur non-root pour la sécurité
 RUN useradd -m appuser
 

@@ -38,3 +38,16 @@ Limitation à 10 requêtes par minute par IP sur `/auth/login` et `/auth/totp` v
 - **Signature** : Le client signe le message `nonce|timestamp|METHOD|path` avec sa clé privée.
 - **Vérification** : Le serveur vérifie la signature (conversion P1363 → DER) et consomme le nonce de manière atomique (protection anti-rejeu).
 - **Routes protégées** : Toutes les routes sensibles (création d'opérateur, enrôlement, vérification, identification, validation) exigent un défi valide.
+
+## Communications sécurisées (TLS)
+
+- **Reverse Proxy Caddy** : Écoute en HTTPS sur le port 8443 et redirige tout le trafic HTTP (port 8080) vers HTTPS avec un code 308.
+- **Certificats** : Générés localement avec `mkcert` pour le développement (dossier `certs/` ignoré par Git).
+- **En-têtes de sécurité** :
+  - `Strict-Transport-Security` (HSTS) : Force le navigateur à utiliser HTTPS.
+  - `Content-Security-Policy` (CSP) : Restreint les sources de scripts et de styles.
+  - `X-Content-Type-Options: nosniff` : Empêche le navigateur de deviner le type MIME.
+  - `Referrer-Policy: no-referrer` : Ne transmet pas l'URL de provenance.
+  - `Permissions-Policy` : Restreint l'accès à la caméra.
+- **En-tête `Server`** : Supprimé pour ne pas révéler la technologie utilisée (Caddy).
+- **TLS 1.1** : Refusé (seuls TLS 1.2 et 1.3 sont acceptés).
