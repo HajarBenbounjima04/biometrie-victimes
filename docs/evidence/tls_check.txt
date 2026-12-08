@@ -1,0 +1,17 @@
+=== Vérification TLS et en-têtes de sécurité ===
+
+[1] Redirection HTTP -> HTTPS :
+308 https://localhost:8443/api/health
+
+[2] En-têtes de sécurité (HTTPS) :
+content-security-policy: default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'
+permissions-policy: camera=(self)
+referrer-policy: no-referrer
+strict-transport-security: max-age=31536000; includeSubDomains; preload
+x-content-type-options: nosniff
+
+[3] TLS 1.1 refusé :
+✅ TLS 1.1 refusé (sécurisé)
+
+[4] En-tête Server absent :
+✅ En-tête Server absent (sécurisé)
