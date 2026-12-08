@@ -1,12 +1,12 @@
 import os
 import tempfile
-import pytest
+
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
-from app.storage.models import Base, Operator, Role, OperatorStatus, Modality
-from app.storage.repository import create_subject, add_template
-from app.security.passwords import hash_password
 
+from app.security.passwords import hash_password
+from app.storage.models import Base, Modality, Operator, OperatorStatus, Role
+from app.storage.repository import add_template, create_subject
 
 
 def test_database_contains_no_plaintext_templates():

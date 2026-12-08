@@ -12,7 +12,7 @@ from app.security.policy import requires_challenge
 from app.security.rbac import has_permission
 from app.security.replay import consume_nonce
 from app.security.sessions import decode_token
-from app.storage.models import Operator, OperatorStatus, RevokedToken # <-- Ajout de RevokedToken
+from app.storage.models import Operator, OperatorStatus, RevokedToken  # <-- Ajout de RevokedToken
 
 # Récupère le jeton depuis l'en-tête "Authorization: Bearer <token>"
 security_scheme = HTTPBearer()

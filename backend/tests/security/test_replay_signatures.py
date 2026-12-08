@@ -1,13 +1,15 @@
-import pytest
 import time
-from datetime import datetime, timezone, timedelta
+from datetime import datetime, timedelta, timezone
+
+import pytest
 from fastapi.testclient import TestClient
-from app.main import app
-from app.core.db import SessionLocal, Base, engine
+
 from app.core.config import get_settings
-from app.storage.models import Operator, Role, OperatorStatus, Nonce
+from app.core.db import Base, SessionLocal, engine
+from app.main import app
 from app.security.passwords import hash_password
 from app.security.sessions import create_access_token
+from app.storage.models import Nonce, Operator, OperatorStatus, Role
 
 client = TestClient(app)
 
