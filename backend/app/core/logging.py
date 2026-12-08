@@ -9,24 +9,29 @@ class SensitiveDataFilter(logging.Filter):
         # On transforme le message en chaîne pour le nettoyer
         msg = str(record.msg)
         
-        # On remplace les valeurs sensibles par [REDACTED]
         for key in SENSITIVE_KEYS:
-            # Cherche des patterns comme key="valeur" ou key='valeur' ou key=valeur
-            pattern = re.compile(rf'({key}[\'"]?\s*[=:]\s*[\'"]?)([^\s\'"]+)', re.IGNORECASE)
-            msg = pattern.sub(r'\1[REDACTED]', msg)
+            # 1. Patterns classiques : key=valeur, key: valeur, key='valeur'
+            pattern1 = re.compile(rf'({key}[\'"]?\s*[=:]\s*[\'"]?)([^\s\'"]+)', re.IGNORECASE)
+            msg = pattern1.sub(r'\1[REDACTED]', msg)
+            
+            # 2. Pattern "key is valeur"
+            pattern2 = re.compile(rf'({key}\s+is\s+)(\S+)', re.IGNORECASE)
+            msg = pattern2.sub(r'\1[REDACTED]', msg)
+            
+            # 3. Pattern "key valeur" (juste un espace)
+            pattern3 = re.compile(rf'({key}\s+)(\S+)', re.IGNORECASE)
+            msg = pattern3.sub(r'\1[REDACTED]', msg)
             
         record.msg = msg
         return True
 
 def setup_logging():
     """Configure le logger global de l'application."""
-    # Format structuré basique
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
     )
     
-    # On ajoute notre filtre de masquage à tous les loggers
     logger = logging.getLogger()
     for handler in logger.handlers:
         handler.addFilter(SensitiveDataFilter())
