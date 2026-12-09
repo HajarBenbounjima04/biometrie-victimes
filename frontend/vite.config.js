@@ -1,6 +1,9 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
+const proxyTarget = process.env.VITE_PROXY_TARGET || "http://127.0.0.1:8000";
+const isCaddy = proxyTarget.includes("8443");
+
 export default defineConfig({
   plugins: [react()],
   server: {
@@ -8,9 +11,10 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "http://127.0.0.1:8000",
+        target: proxyTarget,
         changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, ""),
+        secure: false,
+        rewrite: isCaddy ? undefined : (path) => path.replace(/^\/api/, ""),
       },
     },
   },
