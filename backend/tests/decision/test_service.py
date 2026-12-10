@@ -1,3 +1,5 @@
+import importlib
+
 import pytest
 
 from app.decision import (
@@ -7,7 +9,10 @@ from app.decision import (
     Zone,
     decide_identification,
     decide_verification,
+    initialize_decision_service,
 )
+
+service_module = importlib.import_module("app.decision.service")
 
 
 @pytest.mark.parametrize(
@@ -89,3 +94,15 @@ def test_decide_identification_applies_default_top_k():
     result = decide_identification(candidates)
 
     assert len(result) == 5
+
+
+def test_initialize_decision_service_injects_threshold_load_audit_hook(monkeypatch):
+    monkeypatch.setattr(service_module, "_THRESHOLDS", None)
+    events = []
+
+    thresholds = initialize_decision_service(
+        audit_hook=lambda event, details: events.append((event, details))
+    )
+
+    assert thresholds.version == "provisional-v1"
+    assert events == [("THRESHOLDS_LOADED", {"version": "provisional-v1"})]

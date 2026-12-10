@@ -8,7 +8,14 @@ from app.biometrics.fusion.types import FusionMode
 from .thresholds import Thresholds, load_thresholds
 from .types import CandidateScores, RankedCandidate, Zone
 
-_THRESHOLDS = load_thresholds()
+_THRESHOLDS: Thresholds | None = None
+
+
+def _default_thresholds() -> Thresholds:
+    global _THRESHOLDS
+    if _THRESHOLDS is None:
+        _THRESHOLDS = load_thresholds()
+    return _THRESHOLDS
 
 
 def decide(
@@ -34,7 +41,7 @@ def decide(
     if not isinstance(mode, FusionMode):
         raise ValueError("mode must be a FusionMode")
 
-    active_thresholds = thresholds if thresholds is not None else _THRESHOLDS
+    active_thresholds = thresholds if thresholds is not None else _default_thresholds()
     if not isinstance(active_thresholds, Thresholds):
         raise ValueError("thresholds must be a Thresholds instance")
 

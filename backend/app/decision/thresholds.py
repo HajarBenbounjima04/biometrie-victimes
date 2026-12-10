@@ -4,12 +4,14 @@ from __future__ import annotations
 
 import json
 import math
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 DEFAULT_THRESHOLDS_PATH = Path(__file__).resolve().parents[2] / "config" / "thresholds.json"
+AuditHook = Callable[[str, dict[str, str]], None]
 
 
 def _finite_number(value: Any) -> float:
@@ -64,8 +66,12 @@ class Thresholds(BaseModel):
         return self
 
 
-def load_thresholds(path: str | Path | None = None) -> Thresholds:
-    """Load decision thresholds from the given path or the backend default."""
+def load_thresholds(
+    path: str | Path | None = None,
+    *,
+    audit_hook: AuditHook | None = None,
+) -> Thresholds:
+    """Load thresholds and optionally report their version through an audit hook."""
     thresholds_path = Path(path) if path is not None else DEFAULT_THRESHOLDS_PATH
     try:
         raw_thresholds = thresholds_path.read_text(encoding="utf-8")
@@ -75,4 +81,7 @@ def load_thresholds(path: str | Path | None = None) -> Thresholds:
         data = json.loads(raw_thresholds)
     except json.JSONDecodeError as exc:
         raise ValueError(f"Invalid decision thresholds JSON: {thresholds_path}") from exc
-    return Thresholds.model_validate(data)
+    thresholds = Thresholds.model_validate(data)
+    if audit_hook is not None:
+        audit_hook("THRESHOLDS_LOADED", {"version": thresholds.version})
+    return thresholds

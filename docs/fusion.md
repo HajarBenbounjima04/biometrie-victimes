@@ -78,3 +78,22 @@ meilleurs scores est inférieure à `delta`; sa sortie doit être orientée vers
 une revue manuelle. Les références révoquées doivent être exclues en amont par
 le stockage. Les réponses ne contiennent que scores, pseudonymes, zones,
 rangs, indicateur d'ambiguïté et version des seuils.
+
+## Journalisation du chargement des seuils
+
+M2/M4 peut injecter son hook d'audit au démarrage. Le service charge alors les
+seuils, appelle le hook avec l'événement `THRESHOLDS_LOADED` et leur version,
+puis réutilise cette configuration pour les appels suivants :
+
+```python
+from app.decision.service import initialize_decision_service
+
+def audit_hook(event: str, details: dict[str, str]) -> None:
+    # Adapter vers le système de journalisation fourni par M2/M4.
+    ...
+
+initialize_decision_service(audit_hook=audit_hook)
+```
+
+Le service ne se connecte pas directement à une base de données. Sans hook,
+l'initialisation reste valide et charge les seuils normalement.

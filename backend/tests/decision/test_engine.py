@@ -95,6 +95,24 @@ def test_load_thresholds_accepts_an_explicit_path(tmp_path):
     assert load_thresholds(path).t_high == 0.75
 
 
+def test_load_thresholds_calls_audit_hook_with_loaded_version(tmp_path):
+    path = tmp_path / "thresholds.json"
+    path.write_text(json.dumps(_thresholds_data(version="audit-v2")), encoding="utf-8")
+    events = []
+
+    thresholds = load_thresholds(
+        path,
+        audit_hook=lambda event, details: events.append((event, details)),
+    )
+
+    assert thresholds.version == "audit-v2"
+    assert events == [("THRESHOLDS_LOADED", {"version": "audit-v2"})]
+
+
+def test_load_thresholds_without_audit_hook_succeeds():
+    assert load_thresholds().version == "provisional-v1"
+
+
 @pytest.mark.parametrize(
     ("score", "mode"),
     [
