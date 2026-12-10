@@ -95,6 +95,47 @@ export async function mockFetch(path, options = {}) {
     });
   }
 
+  if (method === "POST" && path === "/subjects/") {
+    return mockResponse(201, {
+      pseudonym: "SUBJ_MOCK_001",
+      modality: "multimodal",
+      version: 1,
+      quality: { face: "ok", finger: "ok" },
+    });
+  }
+
+  if (method === "POST" && path === "/verify") {
+    return mockResponse(200, {
+      decision_id: "dec-verify-1",
+      mode: "multimodal",
+      zone: "ACCEPT",
+      face_score: 0.91,
+      finger_score: 0.87,
+      fused_score: 0.89,
+    });
+  }
+
+  if (method === "POST" && path === "/identify") {
+    return mockResponse(200, {
+      candidates: [
+        {
+          rank: 1,
+          decision_id: "dec-id-1",
+          pseudonym: "SUBJ_MOCK_001",
+          zone: "REVIEW",
+          ambiguous: true,
+          face_score: 0.78,
+          finger_score: 0.74,
+          fused_score: 0.76,
+        },
+      ],
+    });
+  }
+
+  if (method === "POST" && /^\/decisions\/[^/]+\/validate$/.test(path)) {
+    return mockResponse(200, { status: "validated" });
+  }
+
   return mockResponse(404, {
     error: "not_found",
     code: "MOCK_ROUTE_NOT_FOUND",

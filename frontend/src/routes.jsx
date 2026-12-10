@@ -3,9 +3,12 @@ import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Enroll from "./pages/Enroll.jsx";
 import Forbidden from "./pages/Forbidden.jsx";
+import Identify from "./pages/Identify.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Verify from "./pages/Verify.jsx";
 
 function PlaceholderPage({ title }) {
   return (
@@ -35,7 +38,7 @@ export default function AppRoutes() {
           path="enroll"
           element={
             <ProtectedRoute allowedRoles={["ENROLLER"]}>
-              <PlaceholderPage title="Enrôlement" />
+              <Enroll />
             </ProtectedRoute>
           }
         />
@@ -43,7 +46,7 @@ export default function AppRoutes() {
           path="verify"
           element={
             <ProtectedRoute allowedRoles={["IDENTIFIER"]}>
-              <PlaceholderPage title="Vérification 1:1" />
+              <Verify />
             </ProtectedRoute>
           }
         />
@@ -51,7 +54,7 @@ export default function AppRoutes() {
           path="identify"
           element={
             <ProtectedRoute allowedRoles={["IDENTIFIER"]}>
-              <PlaceholderPage title="Identification 1:N" />
+              <Identify />
             </ProtectedRoute>
           }
         />
