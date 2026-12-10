@@ -56,12 +56,8 @@ function getBaseUrl() {
   return (import.meta.env.VITE_API_URL || "/api").replace(/\/+$/, "");
 }
 
-function isMockEnabled() {
-  return import.meta.env.VITE_MOCK === "true";
-}
-
 async function performFetch(path, fetchOptions, timeoutMs) {
-  if (isMockEnabled()) {
+  if (import.meta.env.VITE_MOCK === "true") {
     return mockFetch(path, fetchOptions);
   }
 
