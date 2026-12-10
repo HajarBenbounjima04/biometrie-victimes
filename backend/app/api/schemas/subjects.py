@@ -3,10 +3,21 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
-class EnrollResponse(BaseModel):
-    pseudonym: str
+class FaceQuality(BaseModel):
+    face_px: int
+    sharpness: float
+    det_score: float
+
+
+class EnrolledTemplate(BaseModel):
     modality: str
     version: int
+    quality: FaceQuality | None = None  # score qualité renvoyé à l'opérateur (jamais le gabarit)
+
+
+class EnrollResponse(BaseModel):
+    pseudonym: str
+    templates: list[EnrolledTemplate]
 
 
 class TemplateMeta(BaseModel):
