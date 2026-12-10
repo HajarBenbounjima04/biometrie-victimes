@@ -108,7 +108,7 @@ def revoke_subject(
     pseudonym: str,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("revoke_subject")),
-    _challenge: bool = Depends(require_challenge()),
+    _challenge: bool = Depends(require_challenge),
 ):
     _get_subject_or_404(db, pseudonym)
     repository.revoke_subject(db, pseudonym)
@@ -121,7 +121,7 @@ def delete_subject(
     pseudonym: str,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("delete_subject")),
-    _challenge: bool = Depends(require_challenge()),
+    _challenge: bool = Depends(require_challenge),
 ):
     _get_subject_or_404(db, pseudonym)
     try:
