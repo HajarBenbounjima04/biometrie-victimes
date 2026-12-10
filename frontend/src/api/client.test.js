@@ -1,7 +1,8 @@
 // frontend/src/api/client.test.js
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateOperatorKeyPair } from "../crypto/keys.js";
 import { clear, getAccessToken, setTokens } from "../state/session.js";
-import { ApiError, request } from "./client.js";
+import { ApiError, request, signedRequest } from "./client.js";
 
 function makeJwt(payload) {
   const b64 = (obj) =>
@@ -102,5 +103,53 @@ describe("API client", () => {
     expect(caught.status).toBe(403);
     expect(caught.error).toBe("forbidden");
     expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("attaches X-Challenge-* headers and retries exactly once on 409 replay", async () => {
+    const keyPair = await generateOperatorKeyPair();
+    setTokens({
+      accessToken: makeJwt({ sub: "op-1", role: "ADMIN" }),
+      refreshToken: "refresh-1",
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ nonce: "nonce-1" }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 409,
+        json: async () => ({ detail: "Nonce déjà utilisé." }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ nonce: "nonce-2" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ status: "revoked" }),
+      });
+
+    vi.stubGlobal("fetch", fetchMock);
+
+    const res = await signedRequest("/subjects/SUBJ_001/revoke", {
+      method: "POST",
+      privateKey: keyPair.privateKey,
+    });
+
+    expect(res).toEqual({ status: "revoked" });
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+
+    const firstHeaders = fetchMock.mock.calls[1][1].headers;
+    const secondHeaders = fetchMock.mock.calls[3][1].headers;
+    expect(firstHeaders["X-Challenge-Nonce"]).toBe("nonce-1");
+    expect(secondHeaders["X-Challenge-Nonce"]).toBe("nonce-2");
+    expect(secondHeaders["X-Challenge-Timestamp"]).toMatch(/^\d+$/);
+    expect(typeof secondHeaders["X-Challenge-Signature"]).toBe("string");
   });
 });
