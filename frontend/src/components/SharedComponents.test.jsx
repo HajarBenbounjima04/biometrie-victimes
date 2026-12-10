@@ -73,4 +73,21 @@ describe("Shared UI components (T16.1)", () => {
     render(<Spinner label="Analyse en cours..." />);
     expect(screen.getByRole("status")).toHaveTextContent(/Analyse en cours\.\.\./i);
   });
+
+  it("maps centralized 401/403/413/429 and network errors in ErrorBanner", () => {
+    const { rerender } = render(<ErrorBanner error={{ status: 401 }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Session expirée/i);
+
+    rerender(<ErrorBanner error={{ status: 403 }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Accès refusé/i);
+
+    rerender(<ErrorBanner error={{ status: 413 }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/trop volumineux/i);
+
+    rerender(<ErrorBanner error={{ status: 429 }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Trop de tentatives/i);
+
+    rerender(<ErrorBanner error={{ status: 0 }} />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Serveur inaccessible/i);
+  });
 });

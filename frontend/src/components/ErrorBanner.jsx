@@ -47,15 +47,25 @@ const ERROR_CATALOG = {
   },
 };
 
+const HTTP_STATUS_MESSAGES = {
+  401: "Session expirée ou non authentifiée : veuillez vous reconnecter.",
+  403: "Accès refusé : droits insuffisants pour cette action.",
+  413: "Fichier trop volumineux pour le serveur.",
+  429: "Trop de tentatives. Réessayez dans un instant.",
+  0: "Serveur inaccessible. Vérifiez votre connexion.",
+};
+
 export default function ErrorBanner({ error }) {
   if (!error) return null;
 
   const isString = typeof error === "string";
+  const status = isString ? null : error.status ?? null;
   const code = isString ? null : error.code || null;
   const entry = code ? ERROR_CATALOG[code] : null;
+  const statusMsg = status !== null ? HTTP_STATUS_MESSAGES[status] : null;
   const displayMessage = isString
     ? error
-    : entry?.message || error.message || "Une erreur est survenue.";
+    : entry?.message || statusMsg || error.message || "Une erreur est survenue.";
   const advice = entry?.advice || null;
 
   return (
