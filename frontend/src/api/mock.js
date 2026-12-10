@@ -88,6 +88,13 @@ export async function mockFetch(path, options = {}) {
     return mockResponse(200, { nonce: "mock-nonce-123456" });
   }
 
+  if (method === "POST" && /^\/operators\/[^/]+\/pubkey$/.test(path)) {
+    return mockResponse(200, {
+      status: "success",
+      message: "Clé publique enregistrée.",
+    });
+  }
+
   return mockResponse(404, {
     error: "not_found",
     code: "MOCK_ROUTE_NOT_FOUND",
