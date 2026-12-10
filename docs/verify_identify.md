@@ -4,11 +4,18 @@ Tous les endpoints exigent le rôle `IDENTIFIER`, un jeton valide et le défi cr
 Les images sont lues en mémoire (5 Mo max) et jamais écrites sur disque ; les réponses ne contiennent
 que des pseudonymes, des scores, des zones et des rangs (jamais de gabarit).
 
-| Endpoint | Entrée (multipart) | Réponse |
+Champs d'image : `face` et `fingerprint` (les alias `image` et `finger`, utilisés par le frontend, sont acceptés).
+
+| Endpoint | Entrée (multipart / JSON) | Réponse |
 |---|---|---|
-| `POST /verify` | `pseudonym`, `face` et/ou `fingerprint` | `decision_id`, `zone`, `fused_score`, `mode`, `scores` par modalité |
-| `POST /identify` | `face` et/ou `fingerprint`, `top_k` (1–20, défaut 5) | `decision_id`, `zone`, `candidates` (pseudonyme, score, zone, rang, ambigu) |
-| `POST /decisions/{id}/validate` | JSON `{"outcome": "CONFIRMED" \| "REJECTED"}` | `decision_id`, `outcome` |
+| `POST /subjects` | `face` et/ou `fingerprint`, `label` optionnel | `pseudonym`, `modality`, `version`, `quality`, `templates` |
+| `PUT /subjects/{pseudonym}` | `face` et/ou `fingerprint` | idem (nouvelle version par modalité fournie) |
+| `POST /verify` | `pseudonym`, `face` et/ou `fingerprint` | `decision_id`, `zone`, `fused_score`, `mode`, `face_score`, `finger_score`, `thresholds_version` |
+| `POST /identify` | `face` et/ou `fingerprint`, `top_k` (1–20, défaut 5) | `query_id`, `zone`, `candidates[]` : `decision_id`, `pseudonym`, `rank`, `zone`, `ambiguous`, `fused_score`, `face_score`, `finger_score` |
+| `POST /decisions/{id}/validate` | JSON `{"decision": "CONFIRMED" \| "REJECTED", "comment": "..."}` (`outcome` accepté comme alias de `decision`) | `decision_id`, `outcome`, `status` |
+
+En 1:N, **une décision signée est créée par candidat** (même `query_id`) : l'humain confirme ou rejette
+chaque candidat séparément ; valider l'un ne modifie pas les autres.
 
 ## Fonctionnement
 1. Extraction du gabarit de la sonde (`biometrics.face`, `biometrics.fingerprint`).

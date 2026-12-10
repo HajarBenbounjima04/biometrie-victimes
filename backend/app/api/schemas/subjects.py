@@ -17,6 +17,9 @@ class EnrolledTemplate(BaseModel):
 
 class EnrollResponse(BaseModel):
     pseudonym: str
+    modality: str  # "face", "fingerprint" ou "multimodal"
+    version: int  # version la plus élevée parmi les gabarits créés
+    quality: dict | None = None  # ex. {"face": {...}, "fingerprint": "ok"}
     templates: list[EnrolledTemplate]
 
 

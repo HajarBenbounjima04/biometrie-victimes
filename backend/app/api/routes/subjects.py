@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,7 @@ from app.api.schemas.subjects import (
     SubjectMeta,
     TemplateMeta,
 )
-from app.api.validation import read_upload
+from app.api.validation import ProbeFiles, probe_files, read_upload
 from app.biometrics import face, fingerprint
 from app.biometrics.errors import PROBE_MISSING, AcquisitionError
 from app.core.audit_port import record
@@ -93,48 +93,56 @@ def _store(db: Session, pseudonym: str, items) -> list[EnrolledTemplate]:
     return stored
 
 
+def _enroll_response(pseudonym: str, stored: list[EnrolledTemplate]) -> EnrollResponse:
+    modalities = {t.modality for t in stored}
+    quality: dict = {}
+    for t in stored:
+        quality[t.modality] = t.quality.model_dump() if t.quality else "ok"
+    return EnrollResponse(
+        pseudonym=pseudonym,
+        modality="multimodal" if len(modalities) > 1 else next(iter(modalities)),
+        version=max(t.version for t in stored),
+        quality=quality,
+        templates=stored,
+    )
+
+
 @router.post("/", response_model=EnrollResponse, status_code=status.HTTP_201_CREATED)
 async def enroll_subject(
-    face_image: Annotated[UploadFile | None, File(alias="face", description="Photo JPEG/PNG du visage")] = None,
-    fingerprint_image: Annotated[
-        UploadFile | None, File(alias="fingerprint", description="Image d'empreinte")
-    ] = None,
+    files: ProbeFiles = Depends(probe_files),
     label: Annotated[str | None, Form(max_length=MAX_LABEL_LENGTH)] = None,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
     _challenge: bool = Depends(require_challenge),
 ):
     # On extrait AVANT de créer le sujet : une image refusée ne laisse aucun sujet orphelin.
-    items = await _prepare(face_image, fingerprint_image, operator, "ENROLL_FAILED")
+    items = await _prepare(files.face, files.fingerprint, operator, "ENROLL_FAILED")
     label = (label or "").strip() or None
     subject = repository.create_subject(db, created_by=operator.id, label=label)
     stored = _store(db, subject.pseudonym, items)
     record("ENROLL_SUBJECT", actor=operator.id, target=subject.pseudonym,
            details={"modalities": [t.modality for t in stored]})
-    return EnrollResponse(pseudonym=subject.pseudonym, templates=stored)
+    return _enroll_response(subject.pseudonym, stored)
 
 
 @router.put("/{pseudonym}", response_model=EnrollResponse)
 async def update_subject(
     pseudonym: str,
-    face_image: Annotated[UploadFile | None, File(alias="face", description="Nouvelle photo du visage")] = None,
-    fingerprint_image: Annotated[
-        UploadFile | None, File(alias="fingerprint", description="Nouvelle image d'empreinte")
-    ] = None,
+    files: ProbeFiles = Depends(probe_files),
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
     _challenge: bool = Depends(require_challenge),
 ):
     """Mise à jour : une nouvelle version par modalité fournie (l'ancienne est archivée)."""
     _get_subject_or_404(db, pseudonym)
-    items = await _prepare(face_image, fingerprint_image, operator, "UPDATE_FAILED", target=pseudonym)
+    items = await _prepare(files.face, files.fingerprint, operator, "UPDATE_FAILED", target=pseudonym)
     try:
         stored = _store(db, pseudonym, items)
     except ValueError:  # sujet révoqué ou supprimé
         raise HTTPException(status_code=409, detail="Sujet inactif.") from None
     record("UPDATE_SUBJECT", actor=operator.id, target=pseudonym,
            details={"versions": {t.modality: t.version for t in stored}})
-    return EnrollResponse(pseudonym=pseudonym, templates=stored)
+    return _enroll_response(pseudonym, stored)
 
 
 @router.get("/{pseudonym}", response_model=SubjectMeta)

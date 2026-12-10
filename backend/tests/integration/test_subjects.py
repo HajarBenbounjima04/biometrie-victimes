@@ -113,7 +113,9 @@ def test_enroll_success_stores_encrypted_template(db_session, enroller):
     res = _enroll(enroller, label="Victime test")
     assert res.status_code == 201
     body = res.json()
-    assert set(body) == {"pseudonym", "templates"}  # aucun descripteur, aucun label
+    assert set(body) == {"pseudonym", "modality", "version", "quality", "templates"}
+    assert body["modality"] == "face" and body["version"] == 1  # aucun descripteur, aucun label
+    assert body["quality"] == {"face": {"face_px": 120, "sharpness": 100.0, "det_score": 0.99}}
     (tpl,) = body["templates"]
     assert tpl["modality"] == "face" and tpl["version"] == 1
     assert tpl["quality"] == {"face_px": 120, "sharpness": 100.0, "det_score": 0.99}
@@ -356,4 +358,18 @@ def test_enrol_then_verify_end_to_end(db_session, enroller, identifier, fake_fin
     assert res.status_code == 200
     body = res.json()
     assert body["zone"] == "ACCEPT" and body["mode"] == "BOTH"
-    assert set(body["scores"]) == {"face", "fingerprint"}
+    assert body["face_score"] is not None and body["finger_score"] is not None
+
+
+def test_enrol_accepts_frontend_field_names(db_session, enroller, fake_fingerprint):
+    res = client.post(
+        "/subjects/",
+        files={"image": ("f.jpg", b"FACE-1", "image/jpeg"), "finger": ("fp.png", b"FP-7", "image/png")},
+        data={"label": "Sujet test"},
+        headers=enroller,
+    )
+    body = res.json()
+    assert res.status_code == 201
+    assert body["modality"] == "multimodal" and body["version"] == 1
+    assert set(body["quality"]) == {"face", "fingerprint"}
+    assert db_session.query(Template).count() == 2
