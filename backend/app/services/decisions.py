@@ -28,9 +28,9 @@ def _payload(row_id: str, query_id: str, kind: str, operator_id: str, candidates
 
 
 def save_decision(db: Session, *, kind: str, operator_id: str, candidates: list[dict],
-                  fused_scores: list[float], zone: str) -> Decision:
+                  fused_scores: list[float], zone: str, query_id: str | None = None) -> Decision:
     """Enregistre la décision avec une signature HMAC (pseudonymes et scores, jamais de gabarit)."""
-    row_id, query_id = str(uuid.uuid4()), str(uuid.uuid4())
+    row_id, query_id = str(uuid.uuid4()), query_id or str(uuid.uuid4())
     signature = sign_decision(
         _payload(row_id, query_id, kind, operator_id, candidates, fused_scores, zone),
         get_keys().decision_key,

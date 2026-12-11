@@ -1,15 +1,21 @@
-"""Cycle de vie d'un sujet : enrôlement visage, ré-enrôlement, consultation, révocation, effacement."""
+"""Cycle de vie d'un sujet : enrôlement (visage et/ou empreinte), mise à jour, consultation, révocation, effacement."""
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
-from app.api.schemas.subjects import EnrollResponse, SubjectMeta, TemplateMeta
-from app.api.validation import read_upload
-from app.biometrics.errors import AcquisitionError
-from app.biometrics.face import extract_template, serialize_template
+from app.api.schemas.subjects import (
+    EnrolledTemplate,
+    EnrollResponse,
+    FaceQuality,
+    SubjectMeta,
+    TemplateMeta,
+)
+from app.api.validation import ProbeFiles, probe_files, read_upload
+from app.biometrics import face, fingerprint
+from app.biometrics.errors import PROBE_MISSING, AcquisitionError
 from app.core.audit_port import record
 from app.core.db import get_session
 from app.security.deps import require_challenge, require_role
@@ -22,15 +28,47 @@ MAX_LABEL_LENGTH = 200
 NOT_FOUND = "Sujet introuvable."
 
 
-def _face_bytes(image_bytes: bytes) -> bytes:
-    """Image -> gabarit sérialisé (CPU : exécuté hors de la boucle asynchrone)."""
-    return serialize_template(extract_template(image_bytes))
+def _extract_templates(face_bytes: bytes | None, fp_bytes: bytes | None):
+    """Images -> gabarits sérialisés (CPU : exécuté hors de la boucle asynchrone)."""
+    items = []
+    if face_bytes is not None:
+        template, quality = face.extract_template_with_quality(face_bytes)
+        items.append(
+            (
+                Modality.FACE,
+                face.serialize_template(template),
+                FaceQuality(
+                    face_px=quality.face_px,
+                    sharpness=round(quality.sharpness, 1),
+                    det_score=round(quality.det_score, 3),
+                ),
+            )
+        )
+    if fp_bytes is not None:
+        items.append(
+            (Modality.FINGERPRINT, fingerprint.serialize_template(fingerprint.extract_template(fp_bytes)), None)
+        )
+    return items
 
 
-async def _extract_or_audit(file: UploadFile, operator: Operator, event: str, target=None) -> bytes:
+async def _prepare(
+    face_file: UploadFile | None,
+    fp_file: UploadFile | None,
+    operator: Operator,
+    event: str,
+    target: str | None = None,
+):
+    """Valide et extrait toutes les images AVANT d'écrire quoi que ce soit en base."""
     try:
-        image_bytes = await read_upload(file)
-        return await run_in_threadpool(_face_bytes, image_bytes)
+        if face_file is None and fp_file is None:
+            raise AcquisitionError(PROBE_MISSING, "no image provided")
+        face_bytes = await read_upload(face_file) if face_file is not None else None
+        fp_bytes = (
+            await read_upload(fp_file, too_large_code="FP_TOO_LARGE", empty_code="FP_DECODE_ERROR")
+            if fp_file is not None
+            else None
+        )
+        return await run_in_threadpool(_extract_templates, face_bytes, fp_bytes)
     except AcquisitionError as exc:
         # Le détail technique va au journal, jamais au client.
         record(event, actor=operator.id, target=target, result="failure",
@@ -45,39 +83,66 @@ def _get_subject_or_404(db: Session, pseudonym: str) -> Subject:
     return subject
 
 
+def _store(db: Session, pseudonym: str, items) -> list[EnrolledTemplate]:
+    stored = []
+    for modality, data, quality in items:
+        template = repository.add_template(db, pseudonym, modality, data)
+        stored.append(
+            EnrolledTemplate(modality=modality.value, version=template.version, quality=quality)
+        )
+    return stored
+
+
+def _enroll_response(pseudonym: str, stored: list[EnrolledTemplate]) -> EnrollResponse:
+    modalities = {t.modality for t in stored}
+    quality: dict = {}
+    for t in stored:
+        quality[t.modality] = t.quality.model_dump() if t.quality else "ok"
+    return EnrollResponse(
+        pseudonym=pseudonym,
+        modality="multimodal" if len(modalities) > 1 else next(iter(modalities)),
+        version=max(t.version for t in stored),
+        quality=quality,
+        templates=stored,
+    )
+
+
 @router.post("/", response_model=EnrollResponse, status_code=status.HTTP_201_CREATED)
 async def enroll_subject(
-    image: Annotated[UploadFile, File(description="Photo JPEG/PNG du visage")],
+    files: ProbeFiles = Depends(probe_files),
     label: Annotated[str | None, Form(max_length=MAX_LABEL_LENGTH)] = None,
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
     _challenge: bool = Depends(require_challenge),
 ):
     # On extrait AVANT de créer le sujet : une image refusée ne laisse aucun sujet orphelin.
-    data = await _extract_or_audit(image, operator, "ENROLL_FAILED")
+    items = await _prepare(files.face, files.fingerprint, operator, "ENROLL_FAILED")
     label = (label or "").strip() or None
     subject = repository.create_subject(db, created_by=operator.id, label=label)
-    template = repository.add_template(db, subject.pseudonym, Modality.FACE, data)
-    record("ENROLL_SUBJECT", actor=operator.id, target=subject.pseudonym)
-    return EnrollResponse(pseudonym=subject.pseudonym, modality="face", version=template.version)
+    stored = _store(db, subject.pseudonym, items)
+    record("ENROLL_SUBJECT", actor=operator.id, target=subject.pseudonym,
+           details={"modalities": [t.modality for t in stored]})
+    return _enroll_response(subject.pseudonym, stored)
 
 
-@router.post("/{pseudonym}/face", response_model=EnrollResponse, status_code=status.HTTP_201_CREATED)
-async def reenroll_face(
+@router.put("/{pseudonym}", response_model=EnrollResponse)
+async def update_subject(
     pseudonym: str,
-    image: Annotated[UploadFile, File(description="Nouvelle photo JPEG/PNG du visage")],
+    files: ProbeFiles = Depends(probe_files),
     db: Session = Depends(get_session),
     operator: Operator = Depends(require_role("enroll_subject")),
     _challenge: bool = Depends(require_challenge),
 ):
+    """Mise à jour : une nouvelle version par modalité fournie (l'ancienne est archivée)."""
     _get_subject_or_404(db, pseudonym)
-    data = await _extract_or_audit(image, operator, "REENROLL_FAILED", target=pseudonym)
+    items = await _prepare(files.face, files.fingerprint, operator, "UPDATE_FAILED", target=pseudonym)
     try:
-        template = repository.add_template(db, pseudonym, Modality.FACE, data)
+        stored = _store(db, pseudonym, items)
     except ValueError:  # sujet révoqué ou supprimé
         raise HTTPException(status_code=409, detail="Sujet inactif.") from None
-    record("REENROLL_FACE", actor=operator.id, target=pseudonym, details={"version": template.version})
-    return EnrollResponse(pseudonym=pseudonym, modality="face", version=template.version)
+    record("UPDATE_SUBJECT", actor=operator.id, target=pseudonym,
+           details={"versions": {t.modality: t.version for t in stored}})
+    return _enroll_response(pseudonym, stored)
 
 
 @router.get("/{pseudonym}", response_model=SubjectMeta)

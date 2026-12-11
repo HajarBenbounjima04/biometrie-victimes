@@ -30,7 +30,7 @@ def validate_decision(
         record("DECISION_TAMPERED", actor=operator.id, target=decision_id, result="failure")
         raise HTTPException(status_code=409, detail="Décision invalide (intégrité non vérifiée).")
 
-    decision_store.validate(db, row, body.outcome, operator.id)
+    decision_store.validate(db, row, body.decision, operator.id)
     record("VALIDATE_DECISION", actor=operator.id, target=decision_id,
-           details={"outcome": body.outcome, "zone": row.zone})
-    return ValidateResponse(decision_id=row.id, outcome=body.outcome)
+           details={"outcome": body.decision, "zone": row.zone, "comment": body.comment or ""})
+    return ValidateResponse(decision_id=row.id, outcome=body.decision)

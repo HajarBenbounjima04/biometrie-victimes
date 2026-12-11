@@ -1,6 +1,9 @@
 """Validation des fichiers reçus par l'API (lecture bornée, aucune écriture disque)."""
 
-from fastapi import UploadFile
+from dataclasses import dataclass
+from typing import Annotated
+
+from fastapi import File, UploadFile
 
 from app.biometrics.errors import FACE_DECODE_ERROR, FACE_TOO_LARGE, AcquisitionError
 
@@ -32,3 +35,19 @@ async def read_upload(
     if total == 0:
         raise AcquisitionError(empty_code, "empty upload")
     return b"".join(chunks)
+
+
+@dataclass(frozen=True)
+class ProbeFiles:
+    face: UploadFile | None
+    fingerprint: UploadFile | None
+
+
+def probe_files(
+    face: Annotated[UploadFile | None, File(description="Photo du visage")] = None,
+    fingerprint: Annotated[UploadFile | None, File(description="Image d'empreinte")] = None,
+    image: Annotated[UploadFile | None, File(description="Alias de `face` (client existant)")] = None,
+    finger: Annotated[UploadFile | None, File(description="Alias de `fingerprint` (client existant)")] = None,
+) -> ProbeFiles:
+    """Dépendance commune : champs canoniques `face`/`fingerprint`, alias `image`/`finger` du frontend."""
+    return ProbeFiles(face=face or image, fingerprint=fingerprint or finger)

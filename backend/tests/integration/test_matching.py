@@ -149,8 +149,8 @@ def test_verify_face_match_is_accepted_and_decision_is_signed(db_session, identi
     body = res.json()
     assert body["zone"] == "ACCEPT"
     assert body["mode"]
-    assert body["scores"]["face"] == pytest.approx(1.0, abs=1e-4)
-    assert body["scores"]["fingerprint"] is None
+    assert body["face_score"] == pytest.approx(1.0, abs=1e-4)
+    assert body["finger_score"] is None
     assert "embedding" not in res.text
     row = db_session.get(Decision, body["decision_id"])
     assert row.kind == "verify" and row.signature and row.operator_id == identifier.id
@@ -165,8 +165,8 @@ def test_verify_face_mismatch_is_rejected(db_session, idh, enroller_op):
 def test_verify_both_modalities(db_session, idh, enroller_op):
     p = _enroll(db_session, enroller_op, face_seed=1, fp_seed=7)
     body = _verify(idh, p, face=b"FACE-1", fp=b"FP-7").json()
-    assert body["scores"]["face"] == pytest.approx(1.0, abs=1e-4)
-    assert body["scores"]["fingerprint"] == pytest.approx(0.9)
+    assert body["face_score"] == pytest.approx(1.0, abs=1e-4)
+    assert body["finger_score"] == pytest.approx(0.9)
     assert body["fused_score"] == pytest.approx((1.0 + 0.9) / 2, abs=1e-3)
     assert body["zone"] == "ACCEPT"
 
@@ -299,8 +299,9 @@ def _decision_id(db_session, idh, enroller_op):
 
 def test_validate_records_human_outcome(db_session, identifier, idh, enroller_op):
     did = _decision_id(db_session, idh, enroller_op)
-    res = client.post(f"/decisions/{did}/validate", json={"outcome": "CONFIRMED"}, headers=idh)
-    assert res.status_code == 200 and res.json() == {"decision_id": did, "outcome": "CONFIRMED"}
+    res = client.post(f"/decisions/{did}/validate", json={"decision": "CONFIRMED"}, headers=idh)
+    assert res.status_code == 200
+    assert res.json() == {"decision_id": did, "outcome": "CONFIRMED", "status": "validated"}
     db_session.expire_all()
     row = db_session.get(Decision, did)
     assert row.outcome == "CONFIRMED" and row.validated_by == identifier.id and row.validated_at
@@ -338,3 +339,47 @@ def test_templates_are_never_in_decision_rows(db_session, idh, enroller_op):
     row = db_session.get(Decision, did)
     assert "embedding" not in row.candidates + row.fused_scores
     assert db_session.query(Template).count() == 1
+
+
+# ---------- compatibilité avec le contrat du frontend (champs `image`/`finger`, une décision par candidat) ----------
+
+
+def test_frontend_field_names_are_accepted_on_verify(db_session, idh, enroller_op):
+    p = _enroll(db_session, enroller_op, face_seed=1, fp_seed=7)
+    res = client.post(
+        "/verify",
+        data={"pseudonym": p},
+        files={"face": ("f.jpg", b"FACE-1", "image/jpeg"), "finger": ("fp.png", b"FP-7", "image/png")},
+        headers=idh,
+    )
+    body = res.json()
+    assert res.status_code == 200
+    assert body["finger_score"] == pytest.approx(0.9) and body["face_score"] is not None
+
+
+def test_identify_gives_each_candidate_its_own_validatable_decision(db_session, idh, enroller_op):
+    _enroll(db_session, enroller_op, face_seed=1)
+    _enroll(db_session, enroller_op, face_seed=2)
+    body = client.post(
+        "/identify", files={"face": ("f.jpg", b"FACE-1", "image/jpeg")}, headers=idh
+    ).json()
+    assert len(body["candidates"]) == 2 and body["query_id"]
+    ids = [c["decision_id"] for c in body["candidates"]]
+    assert len(set(ids)) == 2
+    assert {c["face_score"] is not None for c in body["candidates"]} == {True}
+    rows = db_session.query(Decision).filter(Decision.query_id == body["query_id"]).all()
+    assert len(rows) == 2 and all(r.signature for r in rows)
+    # valider un candidat ne touche pas l'autre
+    res = client.post(
+        f"/decisions/{ids[0]}/validate", json={"decision": "CONFIRMED", "comment": "même personne"}, headers=idh
+    )
+    assert res.status_code == 200
+    db_session.expire_all()
+    assert db_session.get(Decision, ids[0]).outcome == "CONFIRMED"
+    assert db_session.get(Decision, ids[1]).outcome is None
+
+
+def test_validate_still_accepts_outcome_alias_and_rejects_bad_comment(db_session, idh, enroller_op):
+    did = _decision_id(db_session, idh, enroller_op)
+    assert client.post(f"/decisions/{did}/validate", json={"decision": "REJECTED", "comment": "x" * 501}, headers=idh).status_code == 422
+    assert client.post(f"/decisions/{did}/validate", json={"outcome": "REJECTED"}, headers=idh).status_code == 200

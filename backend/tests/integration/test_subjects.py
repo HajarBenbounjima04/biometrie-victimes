@@ -105,7 +105,7 @@ def identifier(db_session):
 
 def _enroll(headers, content=b"FACE-1", **data):
     return client.post(
-        "/subjects/", files={"image": ("face.jpg", content, "image/jpeg")}, data=data, headers=headers
+        "/subjects/", files={"face": ("face.jpg", content, "image/jpeg")}, data=data, headers=headers
     )
 
 
@@ -113,8 +113,12 @@ def test_enroll_success_stores_encrypted_template(db_session, enroller):
     res = _enroll(enroller, label="Victime test")
     assert res.status_code == 201
     body = res.json()
-    assert set(body) == {"pseudonym", "modality", "version"}  # aucun descripteur, aucun label
-    assert body["modality"] == "face" and body["version"] == 1
+    assert set(body) == {"pseudonym", "modality", "version", "quality", "templates"}
+    assert body["modality"] == "face" and body["version"] == 1  # aucun descripteur, aucun label
+    assert body["quality"] == {"face": {"face_px": 120, "sharpness": 100.0, "det_score": 0.99}}
+    (tpl,) = body["templates"]
+    assert tpl["modality"] == "face" and tpl["version"] == 1
+    assert tpl["quality"] == {"face_px": 120, "sharpness": 100.0, "det_score": 0.99}
 
     stored = list(repository.iter_active_templates(db_session, Modality.FACE))
     assert len(stored) == 1
@@ -185,17 +189,17 @@ def test_missing_token_and_wrong_roles(identifier, auditor):
 
 def test_reenroll_creates_new_version_and_archives_old(db_session, enroller):
     p = _enroll(enroller).json()["pseudonym"]
-    res = client.post(
-        f"/subjects/{p}/face", files={"image": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
+    res = client.put(
+        f"/subjects/{p}", files={"face": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
     )
-    assert res.status_code == 201 and res.json()["version"] == 2
+    assert res.status_code == 200 and res.json()["templates"][0]["version"] == 2
     statuses = {t.version: t.status for t in db_session.query(Template).all()}
     assert statuses == {1: TemplateStatus.ARCHIVED, 2: TemplateStatus.ACTIVE}
 
 
 def test_reenroll_unknown_subject_is_404(enroller):
-    res = client.post(
-        "/subjects/unknown/face", files={"image": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
+    res = client.put(
+        "/subjects/unknown", files={"face": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
     )
     assert res.status_code == 404
 
@@ -220,8 +224,8 @@ def test_revoke_then_delete_flow(db_session, enroller, admin):
     assert client.post(f"/subjects/{p}/revoke", headers=admin).json() == {"status": "revoked"}
     assert list(repository.iter_active_templates(db_session)) == []
 
-    res = client.post(
-        f"/subjects/{p}/face", files={"image": ("f.jpg", b"FACE-3", "image/jpeg")}, headers=enroller
+    res = client.put(
+        f"/subjects/{p}", files={"face": ("f.jpg", b"FACE-3", "image/jpeg")}, headers=enroller
     )
     assert res.status_code == 409
 
@@ -234,3 +238,138 @@ def test_revoke_then_delete_flow(db_session, enroller, admin):
 def test_revoke_unknown_subject_is_404(admin):
     assert client.post("/subjects/unknown/revoke", headers=admin).status_code == 404
     assert client.delete("/subjects/unknown", headers=admin).status_code == 404
+
+
+# ---------- empreinte, mise à jour multimodale, bout en bout (T13b) ----------
+
+
+def _fp_template(seed: int):
+    from app.biometrics.fingerprint.template import TEMPLATE_VERSION, FingerprintTemplate
+
+    rng = np.random.default_rng(seed)
+    return FingerprintTemplate(
+        version=TEMPLATE_VERSION,
+        keypoints_xy=rng.uniform(0, 200, (10, 2)).astype(np.float32),
+        descriptors=rng.random((10, 128), dtype=np.float32),
+        width=256,
+        height=256,
+    )
+
+
+@pytest.fixture
+def fake_fingerprint(monkeypatch):
+    from app.biometrics import fingerprint
+
+    monkeypatch.setattr(
+        fingerprint, "extract_template", lambda data: _fp_template(int(data.split(b"-")[1]))
+    )
+    monkeypatch.setattr(
+        fingerprint,
+        "compare_many",
+        lambda probe, refs: [
+            0.9 if np.array_equal(probe.keypoints_xy, r.keypoints_xy) else 0.1 for r in refs
+        ],
+    )
+
+
+def _enroll_files(headers, face=None, fp=None, **data):
+    files = {}
+    if face is not None:
+        files["face"] = ("f.jpg", face, "image/jpeg")
+    if fp is not None:
+        files["fingerprint"] = ("fp.png", fp, "image/png")
+    return client.post("/subjects/", files=files or None, data=data, headers=headers)
+
+
+def test_enroll_both_modalities(db_session, enroller, fake_fingerprint):
+    res = _enroll_files(enroller, face=b"FACE-1", fp=b"FP-7")
+    assert res.status_code == 201
+    mods = {t["modality"]: t for t in res.json()["templates"]}
+    assert set(mods) == {"face", "fingerprint"}
+    assert mods["face"]["quality"] is not None and mods["fingerprint"]["quality"] is None
+    assert db_session.query(Template).count() == 2
+
+
+def test_enroll_fingerprint_only(db_session, enroller, fake_fingerprint):
+    res = _enroll_files(enroller, fp=b"FP-7")
+    assert res.status_code == 201
+    assert [t["modality"] for t in res.json()["templates"]] == ["fingerprint"]
+
+
+def test_enroll_without_image_is_422(db_session, enroller):
+    res = _enroll_files(enroller)
+    assert res.status_code == 422 and res.json()["code"] == "PROBE_MISSING"
+    assert db_session.query(Subject).count() == 0
+
+
+def test_enroll_second_modality_failure_leaves_nothing(db_session, enroller, monkeypatch):
+    from app.biometrics import fingerprint
+
+    def boom(data):
+        raise AcquisitionError("FP_LOW_CONTRAST", TECH_DETAIL)
+
+    monkeypatch.setattr(fingerprint, "extract_template", boom)
+    res = _enroll_files(enroller, face=b"FACE-1", fp=b"FP-7")
+    assert res.status_code == 422 and res.json()["code"] == "FP_LOW_CONTRAST"
+    assert TECH_DETAIL not in res.text
+    assert db_session.query(Subject).count() == 0 and db_session.query(Template).count() == 0
+
+
+def test_oversized_fingerprint_uses_fp_code(enroller):
+    res = _enroll_files(enroller, fp=b"x" * (5 * 1024 * 1024 + 1))
+    assert res.status_code == 422 and res.json()["code"] == "FP_TOO_LARGE"
+
+
+def test_update_adds_versions_per_provided_modality(db_session, enroller, fake_fingerprint):
+    p = _enroll_files(enroller, face=b"FACE-1").json()["pseudonym"]
+    res = client.put(
+        f"/subjects/{p}",
+        files={"fingerprint": ("fp.png", b"FP-7", "image/png")},
+        headers=enroller,
+    )
+    assert res.status_code == 200
+    assert [(t["modality"], t["version"]) for t in res.json()["templates"]] == [("fingerprint", 1)]
+    res = client.put(
+        f"/subjects/{p}", files={"face": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
+    )
+    assert [(t["modality"], t["version"]) for t in res.json()["templates"]] == [("face", 2)]
+
+
+def test_update_on_revoked_subject_is_409(db_session, enroller):
+    p = _enroll(enroller).json()["pseudonym"]
+    repository.revoke_subject(db_session, p)
+    res = client.put(
+        f"/subjects/{p}", files={"face": ("f.jpg", b"FACE-2", "image/jpeg")}, headers=enroller
+    )
+    assert res.status_code == 409
+
+
+def test_enrol_then_verify_end_to_end(db_session, enroller, identifier, fake_fingerprint):
+    p = _enroll_files(enroller, face=b"FACE-1", fp=b"FP-7").json()["pseudonym"]
+    res = client.post(
+        "/verify",
+        data={"pseudonym": p},
+        files={
+            "face": ("f.jpg", b"FACE-1", "image/jpeg"),
+            "fingerprint": ("fp.png", b"FP-7", "image/png"),
+        },
+        headers=identifier,
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["zone"] == "ACCEPT" and body["mode"] == "BOTH"
+    assert body["face_score"] is not None and body["finger_score"] is not None
+
+
+def test_enrol_accepts_frontend_field_names(db_session, enroller, fake_fingerprint):
+    res = client.post(
+        "/subjects/",
+        files={"image": ("f.jpg", b"FACE-1", "image/jpeg"), "finger": ("fp.png", b"FP-7", "image/png")},
+        data={"label": "Sujet test"},
+        headers=enroller,
+    )
+    body = res.json()
+    assert res.status_code == 201
+    assert body["modality"] == "multimodal" and body["version"] == 1
+    assert set(body["quality"]) == {"face", "fingerprint"}
+    assert db_session.query(Template).count() == 2
