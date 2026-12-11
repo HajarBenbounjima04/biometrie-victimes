@@ -3,6 +3,9 @@
 Les scripts de cette section servent à mesurer les performances du module
 multimodal sur les jeux de données locaux LFW et FVC Set B.
 
+Le protocole, les conventions des métriques, les limites et les règles de
+confidentialité sont décrits dans [docs/evaluation.md](../docs/evaluation.md).
+
 ## Prérequis
 
 ```powershell
@@ -22,13 +25,17 @@ La variable peut aussi être définie dans le fichier `.env` à la racine.
 ## Dossiers
 
 - `cache/` : gabarits et embeddings dérivés, ignoré par Git
-- `results/` : résultats agrégés destinés à être versionnés
+- `results/` : sorties d'évaluation; seules les sorties agrégées non identifiantes
+  peuvent être proposées au versionnement après revue
 - `data/` : données brutes ou locales éventuelles, ignorée par Git
 
 Le cache contient des gabarits biométriques dérivés et doit donc rester local,
 ne pas être partagé ni versionné, puis être supprimé après l'évaluation. Il ne
 contient pas les images brutes. Supprimer également le cache après toute
 modification d'un modèle ou d'un extracteur avant de recalculer les scores.
+Les CSV `scores_*.csv` contiennent des scores de similarité et des identifiants
+pseudonymisés : ils sont également sensibles et doivent rester locaux, sans être
+ajoutés au dépôt.
 
 ## Manifeste du jeu de données
 
@@ -134,6 +141,12 @@ Le runner lance le calcul des scores, le réglage de fusion, le calibrage des
 seuils, les courbes et l'identification dans des processus séparés, puis écrit
 les versions d'environnement dans `eval/results/env.txt` et les empreintes
 SHA-256 des CSV dans `eval/results/summary.json`. En cas de succès, relancer la
-commande et comparer les entrées `csv_sha256` des deux résumés. Le runner
-accepte actuellement uniquement `dev`; `--split test --frozen` est réservé à
-T21.
+commande et comparer les empreintes SHA-256 affichées; le résumé est réécrit à
+chaque exécution. Le runner accepte actuellement uniquement `dev`;
+`--split test --frozen` est réservé à T21.
+
+Les données de développement doivent être validées avant l'exécution : le
+runner modifie les configurations de fusion et de seuils et ne doit pas servir
+à produire une calibration réelle à partir de scores synthétiques. À l'état
+actuel, les configurations de fusion et de seuils du dépôt restent
+provisoires; aucun résultat réel n'est revendiqué.
