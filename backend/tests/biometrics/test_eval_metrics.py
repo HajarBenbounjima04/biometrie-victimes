@@ -1,9 +1,24 @@
 # backend/tests/biometrics/test_eval_metrics.py
 """Tests de métriques biométriques sur des scores connus."""
 
+import importlib
+import sys
+from pathlib import Path
+
 import numpy as np
 import pytest
-from eval.metrics import det_points, eer, far_at_frr, far_frr, frr_at_far, roc_points
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
+if str(REPOSITORY_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPOSITORY_ROOT))
+
+metrics = importlib.import_module("eval.metrics")
+det_points = metrics.det_points
+eer = metrics.eer
+far_at_frr = metrics.far_at_frr
+far_frr = metrics.far_frr
+frr_at_far = metrics.frr_at_far
+roc_points = metrics.roc_points
 
 
 def test_eer_is_zero_with_perfectly_separated_scores() -> None:
