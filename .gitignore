@@ -45,6 +45,7 @@ kek*
 # Données et évaluation
 data/
 eval/data/
+eval/cache/
 *.onnx
 
 # Tests et couverture
