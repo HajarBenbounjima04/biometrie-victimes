@@ -134,11 +134,14 @@ def tune_fusion(
     seed: int = SEED,
 ) -> TuningResult:
     """Ajuste les normalizers et poids dev-only; les égalités favorisent l'équilibre."""
-    assert split == "dev", "Fusion weight tuning is restricted to the dev split."
+    if split != "dev":
+        raise ValueError("Fusion weight tuning is restricted to the dev split.")
     if type(seed) is not int or seed < 0:
         raise ValueError("seed doit être un entier positif ou nul.")
 
     scores_path = Path(scores_path)
+    if scores_path.name != "scores_dev.csv":
+        raise ValueError("Le réglage exige le fichier canonique scores_dev.csv.")
     (
         face_scores,
         fingerprint_scores,
