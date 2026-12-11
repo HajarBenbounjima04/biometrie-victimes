@@ -99,3 +99,25 @@ Le script enregistre `roc_<split>.png`, `det_<split>.png` et
 `far_frr_threshold_<split>.png` dans `eval/results/figures/`, à 150 dpi. Chaque
 figure compare le visage, l’empreinte et la fusion selon la configuration
 courante; si celle-ci est provisoire, la légende de la fusion le signale.
+
+## Identification 1:N
+
+L'évaluation d'identification utilise uniquement `dev` :
+
+```powershell
+python -m eval.identification --split dev
+```
+
+Avec `SEED`, les sujets sont répartis de façon reproductible entre une galerie
+de 80 % des identités et 20 % d'identités inconnues. Le premier échantillon de
+chaque sujet galerie forme la galerie; ses autres échantillons sont les sondes
+connues. Tous les échantillons des sujets inconnus servent de sondes ouvertes.
+Le script calcule CMC aux rangs 1 à 5, FNIR et FPIR, puis écrit uniquement des
+métriques agrégées dans `eval/results/identification_dev.json`.
+
+Le calcul exige que `scores_dev.csv` contienne toutes les comparaisons
+galerie-sonde requises. Comme T18.3 peut plafonner l'échantillonnage imposteur,
+le script échoue explicitement si la couverture est incomplète; augmenter
+`MAX_IMPOSTOR_PAIRS` puis régénérer les scores. FNIR/FPIR utilisent le `t_high`
+de la configuration T14 actuelle; le résultat indique si cette configuration
+est provisoire. `delta` n'est pas appliqué à ces métriques.
