@@ -13,7 +13,7 @@ ROUTES_TO_TEST = [
     ("PATCH", "/operators/123/status", [Role.ADMIN]),
     ("POST", "/subjects/", [Role.ENROLLER]), # M2 a créé cette route
     #("POST", "/verify", [Role.IDENTIFIER]),   # M2 a créé cette route
-    #("GET", "/audit", [Role.AUDITOR]),        # M4 a créé cette route
+    ("GET", "/audit", [Role.AUDITOR]),        # M4 a créé cette route
 ]
 
 @pytest.mark.parametrize("method, path, allowed_roles", ROUTES_TO_TEST)

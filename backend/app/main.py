@@ -8,6 +8,7 @@ from app.api.biometric_errors import register_biometric_handlers
 from app.api.routes.auth import router as auth_router
 from app.api.routes.operators import router as operators_router
 from app.api.routes.subjects import router as subjects_router
+from app.api.routes.audit import router as audit_router  # <-- AJOUT
 from app.core.config import get_settings
 from app.core.db import init_db
 from app.core.errors import AppError, app_error_handler, unhandled_exception_handler
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(auth_router)
     app.include_router(operators_router)
     app.include_router(subjects_router)
+    app.include_router(audit_router)  # <-- AJOUT
 
     return app
 
