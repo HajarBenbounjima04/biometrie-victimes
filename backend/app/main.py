@@ -8,7 +8,7 @@ from app.api.biometric_errors import register_biometric_handlers
 from app.api.routes.audit import router as audit_router
 from app.api.routes.auth import router as auth_router
 from app.api.routes.decisions import router as decisions_router  # <-- AJOUT
-from app.api.routes.matching import router as matching_router    # <-- AJOUT
+from app.api.routes.matching import router as matching_router  # <-- AJOUT
 from app.api.routes.operators import router as operators_router
 from app.api.routes.subjects import router as subjects_router
 from app.core.config import get_settings
