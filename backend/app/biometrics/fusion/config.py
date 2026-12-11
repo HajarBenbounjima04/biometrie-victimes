@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import math
+from datetime import date as Date
 from pathlib import Path
 from typing import Any
 
@@ -42,6 +43,14 @@ class FusionWeights(BaseModel):
         return self
 
 
+class FusionTuningMetadata(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+    date: Date
+    seed: int = Field(ge=0)
+    dev_size: int = Field(gt=0)
+
+
 class FusionConfig(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
@@ -52,6 +61,7 @@ class FusionConfig(BaseModel):
     fp_max: float
     version: str = Field(min_length=1)
     provisional: bool
+    tuning: FusionTuningMetadata | None = None
 
     @field_validator("face_min", "face_max", "fp_min", "fp_max", mode="before")
     @classmethod
