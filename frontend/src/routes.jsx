@@ -2,19 +2,15 @@
 import { Route, Routes } from "react-router-dom";
 import Layout from "./components/Layout.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
+import Admin from "./pages/Admin.jsx";
+import Audit from "./pages/Audit.jsx";
 import Dashboard from "./pages/Dashboard.jsx";
+import Enroll from "./pages/Enroll.jsx";
 import Forbidden from "./pages/Forbidden.jsx";
+import Identify from "./pages/Identify.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
-
-function PlaceholderPage({ title }) {
-  return (
-    <section>
-      <h2>{title}</h2>
-      <p>Page en cours de construction (T16).</p>
-    </section>
-  );
-}
+import Verify from "./pages/Verify.jsx";
 
 export default function AppRoutes() {
   return (
@@ -35,7 +31,7 @@ export default function AppRoutes() {
           path="enroll"
           element={
             <ProtectedRoute allowedRoles={["ENROLLER"]}>
-              <PlaceholderPage title="Enrôlement" />
+              <Enroll />
             </ProtectedRoute>
           }
         />
@@ -43,7 +39,7 @@ export default function AppRoutes() {
           path="verify"
           element={
             <ProtectedRoute allowedRoles={["IDENTIFIER"]}>
-              <PlaceholderPage title="Vérification 1:1" />
+              <Verify />
             </ProtectedRoute>
           }
         />
@@ -51,7 +47,7 @@ export default function AppRoutes() {
           path="identify"
           element={
             <ProtectedRoute allowedRoles={["IDENTIFIER"]}>
-              <PlaceholderPage title="Identification 1:N" />
+              <Identify />
             </ProtectedRoute>
           }
         />
@@ -59,7 +55,7 @@ export default function AppRoutes() {
           path="admin"
           element={
             <ProtectedRoute allowedRoles={["ADMIN"]}>
-              <PlaceholderPage title="Administration" />
+              <Admin />
             </ProtectedRoute>
           }
         />
@@ -67,7 +63,7 @@ export default function AppRoutes() {
           path="audit"
           element={
             <ProtectedRoute allowedRoles={["AUDITOR"]}>
-              <PlaceholderPage title="Journal d'audit" />
+              <Audit />
             </ProtectedRoute>
           }
         />

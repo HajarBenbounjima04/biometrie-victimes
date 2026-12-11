@@ -54,6 +54,8 @@ describe("ProtectedRoute & Layout", () => {
     );
 
     expect(screen.getByRole("heading", { name: /Administration/i })).toBeInTheDocument();
-    expect(screen.getByRole("status")).toHaveTextContent(/Mode dégradé actif/i);
+    expect(
+      screen.getByText(/Mode dégradé actif : les opérations d'écriture sont désactivées\./i)
+    ).toBeInTheDocument();
   });
 });

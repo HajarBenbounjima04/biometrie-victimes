@@ -22,7 +22,9 @@ export default function Layout() {
 
   const role = session.operator?.role;
   const degraded = Boolean(session.operator?.degraded);
-  const roleLinks = ROLE_LINKS[role] || [];
+  const roleLinks = (ROLE_LINKS[role] || []).filter(
+    (item) => !(degraded && item.to === "/enroll")
+  );
 
   async function handleLogout() {
     await logout();
