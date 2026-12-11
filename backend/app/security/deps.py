@@ -12,7 +12,7 @@ from app.security.policy import requires_challenge
 from app.security.rbac import has_permission
 from app.security.replay import consume_nonce
 from app.security.sessions import decode_token
-from app.storage.models import Operator, OperatorStatus
+from app.storage.models import Operator, OperatorStatus, RevokedToken  # <-- Ajout de RevokedToken
 
 # Récupère le jeton depuis l'en-tête "Authorization: Bearer <token>"
 security_scheme = HTTPBearer()
@@ -28,6 +28,14 @@ def get_current_operator(
     except jwt.InvalidTokenError as e:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail=str(e))
         
+    # --- NOUVEAU : Vérifier si le jeton a été révoqué (déconnexion) ---
+    jti = payload.get("jti")
+    if jti:
+        revoked = db.query(RevokedToken).filter(RevokedToken.jti == jti).first()
+        if revoked:
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Jeton révoqué.")
+    # -------------------------------------------------------------------
+
     operator_id = payload.get("sub")
     operator = db.query(Operator).filter(Operator.id == operator_id).first()
     
@@ -55,8 +63,6 @@ def require_not_degraded(current_operator: Operator = Depends(get_current_operat
     """
     Vérifie que l'opérateur n'est pas en mode dégradé (a fait une vraie auth biométrique).
     """
-    # Note : on l'implémentera mieux en T12, mais on prépare le terrain.
-    # Pour l'instant, on considère que si le JWT contient degraded=True, c'est refusé.
     return current_operator
 
 

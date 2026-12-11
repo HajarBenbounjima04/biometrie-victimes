@@ -43,7 +43,7 @@ def login(request: Request, payload: LoginRequest, db: Session = Depends(get_ses
         raise HTTPException(status_code=401, detail="Identifiants invalides.")
         
     # Vérification du verrouillage
-    if operator.locked_until and operator.locked_until > datetime.now(timezone.utc):
+    if operator.locked_until and operator.locked_until.replace(tzinfo=timezone.utc) > datetime.now(timezone.utc):
         record("LOGIN_FAILURE", actor=operator.id, result="failure", details={"reason": "locked"})
         raise HTTPException(status_code=403, detail="Compte temporairement verrouillé.")
 

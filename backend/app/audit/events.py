@@ -1,0 +1,49 @@
+# backend/app/audit/events.py
+"""Catalogue commun des événements d'audit (importé par M1, M2, M3 et M4)."""
+
+from enum import Enum
+
+
+class AuditEvent(str, Enum):
+    """Événements normalisés enregistrés dans audit_log."""
+
+    # Authentification & sessions (M1)
+    LOGIN_SUCCESS = "LOGIN_SUCCESS"
+    LOGIN_FAILURE = "LOGIN_FAILURE"
+    ACCOUNT_LOCKED = "ACCOUNT_LOCKED"
+    TOTP_FAILURE = "TOTP_FAILURE"
+    TOKEN_REFRESH = "TOKEN_REFRESH"
+    TOKEN_REFRESH_FAILURE = "TOKEN_REFRESH_FAILURE"
+    LOGOUT = "LOGOUT"
+
+    # Contrôle d'accès & défi-réponse (M1)
+    ACCESS_DENIED = "ACCESS_DENIED"
+    REPLAY_REJECTED = "REPLAY_REJECTED"
+    SIGNATURE_INVALID = "SIGNATURE_INVALID"
+
+    # Gestion des opérateurs (M1)
+    OPERATOR_CREATED = "OPERATOR_CREATED"
+    OPERATOR_STATUS_CHANGED = "OPERATOR_STATUS_CHANGED"
+    PUBKEY_REGISTERED = "PUBKEY_REGISTERED"
+
+    # Cycle de vie des sujets & gabarits (M2 / T10)
+    ENROLL = "ENROLL"
+    ENROLL_SUBJECT = "ENROLL_SUBJECT"
+    ENROLL_FAILED = "ENROLL_FAILED"
+    SUBJECT_VIEWED = "SUBJECT_VIEWED"
+    TEMPLATE_UPDATED = "TEMPLATE_UPDATED"
+    REENROLL_FACE = "REENROLL_FACE"
+    REENROLL_FAILED = "REENROLL_FAILED"
+    TEMPLATE_REVOKED = "TEMPLATE_REVOKED"
+    REVOKE_SUBJECT = "REVOKE_SUBJECT"
+    TEMPLATE_DELETED = "TEMPLATE_DELETED"
+    DELETE_SUBJECT = "DELETE_SUBJECT"
+
+    # Opérations biométriques & décisions (M2 / M3)
+    VERIFY = "VERIFY"
+    IDENTIFY = "IDENTIFY"
+    DECISION_VALIDATED = "DECISION_VALIDATED"
+    THRESHOLDS_LOADED = "THRESHOLDS_LOADED"
+
+    # Audit (M4)
+    AUDIT_VERIFIED = "AUDIT_VERIFIED"
