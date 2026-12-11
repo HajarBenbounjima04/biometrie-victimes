@@ -121,7 +121,7 @@ async def enroll_subject(
     subject = repository.create_subject(db, created_by=operator.id, label=label)
     stored = _store(db, subject.pseudonym, items)
     record("ENROLL_SUBJECT", actor=operator.id, target=subject.pseudonym,
-           details={"modalities": [t.modality for t in stored]})
+           details={"count": len(stored), "version": max(t.version for t in stored)})
     return _enroll_response(subject.pseudonym, stored)
 
 
@@ -135,13 +135,13 @@ async def update_subject(
 ):
     """Mise à jour : une nouvelle version par modalité fournie (l'ancienne est archivée)."""
     _get_subject_or_404(db, pseudonym)
-    items = await _prepare(files.face, files.fingerprint, operator, "UPDATE_FAILED", target=pseudonym)
+    items = await _prepare(files.face, files.fingerprint, operator, "REENROLL_FAILED", target=pseudonym)
     try:
         stored = _store(db, pseudonym, items)
     except ValueError:  # sujet révoqué ou supprimé
         raise HTTPException(status_code=409, detail="Sujet inactif.") from None
-    record("UPDATE_SUBJECT", actor=operator.id, target=pseudonym,
-           details={"versions": {t.modality: t.version for t in stored}})
+    record("TEMPLATE_UPDATED", actor=operator.id, target=pseudonym,
+           details={"count": len(stored), "version": max(t.version for t in stored)})
     return _enroll_response(pseudonym, stored)
 
 
