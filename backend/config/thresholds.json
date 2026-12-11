@@ -1,8 +1,0 @@
-{
-  "t_low": 0.4,
-  "t_high": 0.75,
-  "delta": 0.05,
-  "single_modality_bump": 0.1,
-  "version": "provisional-v1",
-  "provisional": true
-}

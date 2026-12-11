@@ -10,7 +10,6 @@ from .service import (
     deserialize_template,
     extract_embedding_array,
     extract_template,
-    extract_template_with_quality,
     get_embedder,
     serialize_template,
 )
@@ -27,7 +26,6 @@ __all__ = [
     "embedding_to_bytes",
     "extract_embedding_array",
     "extract_template",
-    "extract_template_with_quality",
     "get_embedder",
     "serialize_template",
 ]

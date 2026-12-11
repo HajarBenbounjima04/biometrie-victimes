@@ -21,8 +21,6 @@ from app.biometrics.errors import (
     FACE_NONE,
     FACE_TOO_LARGE,
     FACE_TOO_SMALL,
-    NO_COMPARABLE_TEMPLATE,
-    PROBE_MISSING,
     AcquisitionError,
     ModelUnavailableError,
     TemplateError,
@@ -40,13 +38,6 @@ ACQUISITION_MESSAGES = {
     FACE_MULTIPLE: "Plusieurs visages détectés. Un seul visage doit être visible.",
     FACE_BLURRY: "L'image est floue. Veuillez réacquérir l'image.",
     FACE_LOW_CONFIDENCE: "Le visage n'est pas assez net pour être exploité.",
-    "FP_DECODE_ERROR": "Le fichier n'est pas une image d'empreinte valide.",
-    "FP_TOO_LARGE": "L'image d'empreinte est trop volumineuse (5 Mo maximum).",
-    "FP_TOO_SMALL": "L'image d'empreinte est trop petite.",
-    "FP_LOW_CONTRAST": "L'empreinte est trop peu contrastée. Veuillez réacquérir l'image.",
-    "FP_TOO_FEW_MINUTIAE": "L'empreinte contient trop peu de détails exploitables.",
-    PROBE_MISSING: "Fournissez au moins une image (visage ou empreinte).",
-    NO_COMPARABLE_TEMPLATE: "Aucun gabarit comparable n'est enregistré pour ce sujet.",
 }
 
 

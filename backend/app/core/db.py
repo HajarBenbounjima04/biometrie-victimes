@@ -49,7 +49,4 @@ def get_session():
 def init_db():
     """Crée les tables si elles n'existent pas."""
     # On importe les modèles ici pour qu'ils soient connus de Base
-    from app.audit import models as _audit_models  # noqa: F401
-    from app.storage import models as _storage_models  # noqa: F401
-
     Base.metadata.create_all(bind=engine)

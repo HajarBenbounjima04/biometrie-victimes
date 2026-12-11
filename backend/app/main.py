@@ -5,10 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from slowapi.errors import RateLimitExceeded
 
 from app.api.biometric_errors import register_biometric_handlers
-from app.api.routes.audit import router as audit_router
 from app.api.routes.auth import router as auth_router
-from app.api.routes.decisions import router as decisions_router
-from app.api.routes.matching import router as matching_router
 from app.api.routes.operators import router as operators_router
 from app.api.routes.subjects import router as subjects_router
 from app.core.config import get_settings
@@ -59,10 +56,7 @@ def create_app() -> FastAPI:
     
     app.include_router(auth_router)
     app.include_router(operators_router)
-    app.include_router(audit_router)
     app.include_router(subjects_router)
-    app.include_router(matching_router)
-    app.include_router(decisions_router)
 
     return app
 

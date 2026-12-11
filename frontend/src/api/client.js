@@ -4,6 +4,7 @@
  * timeout via AbortController, normalisation des erreurs et rafraîchissement unique sur 401.
  */
 
+import { signChallenge } from "../crypto/sign.js";
 import {
   clear as clearSession,
   getAccessToken,
@@ -187,4 +188,60 @@ export async function request(path, options = {}) {
   }
 
   return data;
+}
+
+export async function signedRequest(path, options = {}) {
+  const {
+    retryOnChallenge = true,
+    privateKey = null,
+    headers: customHeaders = {},
+    ...rest
+  } = options;
+
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const method = (rest.method || "GET").toUpperCase();
+
+  async function attempt(retryAllowed) {
+    const challenge = await request("/auth/challenge", {
+      method: "GET",
+      timeoutMs: rest.timeoutMs,
+    });
+    const nonce = challenge?.nonce;
+    if (!nonce) {
+      throw new ApiError(500, {
+        error: "challenge_error",
+        code: "MISSING_NONCE",
+        message: "Défi cryptographique invalide reçu du serveur.",
+      });
+    }
+
+    const timestamp = String(Math.floor(Date.now() / 1000));
+    const signature = await signChallenge(
+      nonce,
+      timestamp,
+      method,
+      normalizedPath,
+      privateKey
+    );
+
+    try {
+      return await request(normalizedPath, {
+        ...rest,
+        method,
+        headers: {
+          ...customHeaders,
+          "X-Challenge-Nonce": nonce,
+          "X-Challenge-Timestamp": timestamp,
+          "X-Challenge-Signature": signature,
+        },
+      });
+    } catch (err) {
+      if (retryAllowed && (err?.status === 409 || err?.status === 401)) {
+        return attempt(false);
+      }
+      throw err;
+    }
+  }
+
+  return attempt(retryOnChallenge);
 }

@@ -8,7 +8,6 @@ import numpy as np
 
 from .embedding import FaceDescriptor, FaceEmbedder
 from .matcher import compare, compare_many
-from .quality import QualityReport
 from .template import (
     FaceTemplate,
     deserialize_template,
@@ -39,12 +38,6 @@ def extract_embedding_array(image_bytes: bytes) -> np.ndarray:
     return descriptor.embedding
 
 
-def extract_template_with_quality(image_bytes: bytes) -> tuple[FaceTemplate, QualityReport]:
-    """Comme ``extract_template``, avec le rapport qualité (à renvoyer à l'opérateur à l'enrôlement)."""
-    descriptor: FaceDescriptor = get_embedder().extract(image_bytes)
-    return make_template(descriptor.embedding), descriptor.quality
-
-
 def extract_template(image_bytes: bytes) -> FaceTemplate:
     """Image JPEG/PNG -> ``FaceTemplate``. Lève ``AcquisitionError`` si inexploitable."""
     return make_template(extract_embedding_array(image_bytes))
@@ -57,7 +50,6 @@ __all__ = [
     "deserialize_template",
     "extract_embedding_array",
     "extract_template",
-    "extract_template_with_quality",
     "get_embedder",
     "serialize_template",
     "set_embedder",
