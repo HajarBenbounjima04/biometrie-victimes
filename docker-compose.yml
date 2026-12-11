@@ -1,6 +1,6 @@
 services:
   backend:
-    build: 
+    build:
       context: ./backend
       dockerfile: Dockerfile
     # Aucun port publié : le backend est accessible uniquement par le proxy
@@ -9,10 +9,10 @@ services:
     environment:
       - ENV=development
       - DATABASE_URL=sqlite:///./data/biometric.db
-      - KEK_PATH=secrets/dev/kek.key
-      - JWT_SECRET_PATH=secrets/dev/jwt.key
-      - PSEUDO_KEY_PATH=secrets/dev/pseudo.key
-      - DECISION_KEY_PATH=secrets/dev/decision.key
+      - KEK_PATH=app/secrets/dev/kek.key
+      - JWT_SECRET_PATH=app/secrets/dev/jwt.key
+      - PSEUDO_KEY_PATH=app/secrets/dev/pseudo.key
+      - DECISION_KEY_PATH=app/secrets/dev/decision.key
       - ALLOWED_ORIGINS=["https://localhost:8443"]
     volumes:
       - ./backend/data:/app/data
@@ -24,8 +24,8 @@ services:
   proxy:
     image: caddy:2.7
     ports:
-      - "8080:80"    # HTTP (redirigera vers HTTPS)
-      - "8443:8443"  # HTTPS
+      - "8080:80" # HTTP (redirigera vers HTTPS)
+      - "8443:8443" # HTTPS
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile
       - ./certs:/etc/caddy/certs:ro

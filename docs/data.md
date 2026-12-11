@@ -11,8 +11,8 @@ Le prototype utilise deux jeux de données publics distincts stockés **exclusiv
 
 ### 1.1 Visage — Labeled Faces in the Wild (`lfw_funneled`)
 
-- **Nom officiel :** Labeled Faces in the Wild (LFW), variante alignée `lfw_funneled`
-- **URL officielle :** <http://vis-www.cs.umass.edu/lfw/> (maintenu par l'Université du Massachusetts à Amherst)
+- **Nom officiel :** Labelled Faces in the Wild (LFW) Dataset `lfw_funneled`
+- **URL officielle :** <https://www.kaggle.com/datasets/jessicali9530/lfw-dataset> 
 - **Structure utilisée (✅ vérifié dans `docs/decisions.md`) :**
   - 5 749 personnes au total, dont 610 disposant d'au moins 4 images `.jpg` (`<Nom>_<0001>.jpg`, `250 × 250` px RGB).
 - **Licence et conditions d'usage (✅ vérifié sur la page officielle / ❓ points juridiques à confirmer) :**
