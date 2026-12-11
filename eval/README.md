@@ -86,3 +86,16 @@ T18.8. Le calibrage porte sur les scores fusionnés à deux modalités; il ne
 certifie pas les performances des modes unimodaux. Ne lancer ce script qu’avec
 des scores dev réels validés; les données biométriques ne doivent pas être
 ajoutées au dépôt.
+
+## Courbes ROC, DET et FAR/FRR
+
+Après génération des scores pour le split voulu, produire les trois figures :
+
+```powershell
+python -m eval.plots --split dev
+```
+
+Le script enregistre `roc_<split>.png`, `det_<split>.png` et
+`far_frr_threshold_<split>.png` dans `eval/results/figures/`, à 150 dpi. Chaque
+figure compare le visage, l’empreinte et la fusion selon la configuration
+courante; si celle-ci est provisoire, la légende de la fusion le signale.
