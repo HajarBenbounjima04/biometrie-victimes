@@ -64,10 +64,10 @@ async def verify(
     if subject is None:
         raise HTTPException(status_code=404, detail="Sujet introuvable.")
 
-    probe = await _read_probe(files.face, files.fingerprint, operator, "VERIFY_FAILED")
+    probe = await _read_probe(files.face, files.fingerprint, operator, "VERIFY")
     scores = (await run_in_threadpool(matching.score_probe, db, probe, pseudonym)).get(pseudonym)
     if not scores:
-        record("VERIFY_FAILED", actor=operator.id, target=pseudonym, result="failure",
+        record("VERIFY", actor=operator.id, target=pseudonym, result="failure",
                details={"code": NO_COMPARABLE_TEMPLATE})
         raise AcquisitionError(NO_COMPARABLE_TEMPLATE, "subject has no template for the probe modalities")
 
@@ -78,7 +78,7 @@ async def verify(
         zone=result.zone.value,
     )
     record("VERIFY", actor=operator.id, target=pseudonym,
-           details={"decision_id": row.id, "zone": result.zone.value, "mode": result.mode})
+           details={"query_id": row.query_id, "zone": result.zone.value, "mode": result.mode})
     return VerifyResponse(
         decision_id=row.id, pseudonym=pseudonym, zone=result.zone.value,
         fused_score=result.fused_score, mode=result.mode,
@@ -95,7 +95,7 @@ async def identify(
     operator: Operator = Depends(require_role("identify_1toN")),
     _challenge: bool = Depends(require_challenge),
 ):
-    probe = await _read_probe(files.face, files.fingerprint, operator, "IDENTIFY_FAILED")
+    probe = await _read_probe(files.face, files.fingerprint, operator, "IDENTIFY")
     all_scores = await run_in_threadpool(matching.score_probe, db, probe, None)
 
     candidates = [
@@ -122,5 +122,5 @@ async def identify(
             face_score=scores.get("face"), finger_score=scores.get("fingerprint"),
         ))
     record("IDENTIFY", actor=operator.id,
-           details={"query_id": query_id, "zone": zone, "returned": len(ranked)})
+           details={"query_id": query_id, "zone": zone, "count": len(ranked)})
     return IdentifyResponse(query_id=query_id, zone=zone, candidates=out)

@@ -24,7 +24,7 @@ chaque candidat séparément ; valider l'un ne modifie pas les autres.
 3. Fusion et zones (`app.decision`, T14) : `ACCEPT` / `REVIEW` / `REJECT`. En 1:N, le meilleur candidat
    est « ambigu » si la marge avec le deuxième est inférieure à `delta` : la zone globale est alors `REVIEW`.
 4. La décision est enregistrée avec une **signature HMAC** (clé dédiée). `validate` vérifie cette signature :
-   une décision modifiée en base est refusée (409) et journalisée (`DECISION_TAMPERED`).
+   une décision modifiée en base est refusée (409) et journalisée (`SIGNATURE_INVALID`, raison `decision_integrity`).
 5. Seul un humain clôt une décision (`outcome`, `validated_by`, `validated_at`) ; une décision ne se valide qu'une fois.
 
 ## Erreurs

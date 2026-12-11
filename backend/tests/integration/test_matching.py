@@ -196,7 +196,7 @@ def test_verify_acquisition_failure_is_audited_without_leak(db_session, idh, enr
     assert res.status_code == 422 and res.json()["code"] == "FACE_NONE"
     assert TECH_DETAIL not in res.text
     event, kw = audit[-1]
-    assert event == "VERIFY_FAILED" and kw["details"]["code"] == "FACE_NONE"
+    assert event == "VERIFY" and kw["result"] == "failure" and kw["details"]["code"] == "FACE_NONE"
 
 
 def test_verify_oversized_fingerprint_uses_fp_code(db_session, idh, enroller_op):
@@ -321,7 +321,7 @@ def test_validate_detects_tampered_decision(db_session, idh, enroller_op, audit)
     db_session.commit()
     res = client.post(f"/decisions/{did}/validate", json={"outcome": "CONFIRMED"}, headers=idh)
     assert res.status_code == 409
-    assert audit[-1][0] == "DECISION_TAMPERED"
+    assert audit[-1][0] == "SIGNATURE_INVALID" and audit[-1][1]["result"] == "failure"
     db_session.expire_all()
     assert db_session.get(Decision, did).outcome is None
 
