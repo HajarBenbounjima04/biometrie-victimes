@@ -121,3 +121,19 @@ le script échoue explicitement si la couverture est incomplète; augmenter
 `MAX_IMPOSTOR_PAIRS` puis régénérer les scores. FNIR/FPIR utilisent le `t_high`
 de la configuration T14 actuelle; le résultat indique si cette configuration
 est provisoire. `delta` n'est pas appliqué à ces métriques.
+
+## Exécution reproductible
+
+Lancer toutes les étapes de développement dans l'ordre avec une commande :
+
+```powershell
+python -m eval.run_all --split dev
+```
+
+Le runner lance le calcul des scores, le réglage de fusion, le calibrage des
+seuils, les courbes et l'identification dans des processus séparés, puis écrit
+les versions d'environnement dans `eval/results/env.txt` et les empreintes
+SHA-256 des CSV dans `eval/results/summary.json`. En cas de succès, relancer la
+commande et comparer les entrées `csv_sha256` des deux résumés. Le runner
+accepte actuellement uniquement `dev`; `--split test --frozen` est réservé à
+T21.
