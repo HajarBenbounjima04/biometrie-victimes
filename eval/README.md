@@ -59,3 +59,30 @@ python -m eval.tune_fusion --split dev
 Le script écrit `fusion_sweep.csv` et met à jour `backend/config/fusion.json`
 avec les poids retenus, les bornes min-max, la date, la graine et le nombre de
 paires dev. Il refuse explicitement les autres splits.
+
+Après validation du manifeste et des scores de développement, calibrer les
+seuils de décision sur les scores fusionnés avec la configuration de fusion
+courante :
+
+```powershell
+python -m eval.calibrate_thresholds --split dev
+```
+
+Le calibrateur refuse les autres splits, vérifie le contenu de
+`scores_dev.csv`, respecte la convention `score >= seuil`, puis met à jour
+`backend/config/thresholds.json`. Les métadonnées (date, graine, cibles
+demandées/effectives, tailles des classes et taux mesurés) sont écrites dans
+`eval/results/threshold_calibration.json`, afin de préserver le schéma strict
+chargé par T14. Si le nombre de paires imposteurs ne permet pas la résolution
+de `FAR_TARGET`, la cible effective est augmentée à au moins `1 / N_impostors`
+et cette adaptation est consignée; elle ne signifie pas que la cible initiale
+a été respectée.
+Le nom canonique évite une sélection accidentelle de `scores_test.csv`, mais ne
+prouve pas la provenance du contenu : le format T18.3 actuel n’embarque pas de
+marqueur de split.
+
+La configuration reste provisoire tant que `delta` n’a pas été évalué par
+T18.8. Le calibrage porte sur les scores fusionnés à deux modalités; il ne
+certifie pas les performances des modes unimodaux. Ne lancer ce script qu’avec
+des scores dev réels validés; les données biométriques ne doivent pas être
+ajoutées au dépôt.
