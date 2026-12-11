@@ -49,3 +49,13 @@ par leur ordre dans le manifeste. Le CSV résultant ne contient que les
 identifiants pseudonymes des sujets, des identifiants d'échantillon générés,
 les labels et les scores numériques; les chemins d'images restent dans le
 manifeste local et le cache.
+
+Après génération de `scores_dev.csv`, régler les poids uniquement sur `dev` :
+
+```powershell
+python -m eval.tune_fusion --split dev
+```
+
+Le script écrit `fusion_sweep.csv` et met à jour `backend/config/fusion.json`
+avec les poids retenus, les bornes min-max, la date, la graine et le nombre de
+paires dev. Il refuse explicitement les autres splits.
