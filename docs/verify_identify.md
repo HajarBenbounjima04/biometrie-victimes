@@ -36,3 +36,9 @@ chaque candidat séparément ; valider l'un ne modifie pas les autres.
 - Les seuils (`config/thresholds.json`) sont provisoires, à calibrer sur le jeu de développement.
 - Le 1:N compare la sonde à tous les gabarits actifs (balayage linéaire) : expérimental, adapté à une petite galerie.
 - Le journal passe par `audit_port.record`, à brancher sur T11.
+
+## Liste des sujets (page Admin)
+
+`GET /subjects?limit=10&offset=0` (rôles ADMIN, ENROLLER, AUDITOR) renvoie
+`{items: [{pseudonym, status, created_at}], total, limit, offset}`. `limit` est borné à 1–100.
+Ni libellé d'identité ni gabarit n'est exposé ; les sujets effacés n'apparaissent pas.

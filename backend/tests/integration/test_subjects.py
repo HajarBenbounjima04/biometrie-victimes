@@ -373,3 +373,44 @@ def test_enrol_accepts_frontend_field_names(db_session, enroller, fake_fingerpri
     assert body["modality"] == "multimodal" and body["version"] == 1
     assert set(body["quality"]) == {"face", "fingerprint"}
     assert db_session.query(Template).count() == 2
+
+
+# --- GET /subjects : liste paginée pour la page Admin -------------------------------------
+
+
+def test_list_subjects_is_paginated_and_hides_identity(db_session, enroller, auditor):
+    created = [_enroll(enroller, label=f"Nom secret {i}").json()["pseudonym"] for i in range(3)]
+
+    res = client.get("/subjects", params={"limit": 2, "offset": 0}, headers=auditor)
+    assert res.status_code == 200
+    body = res.json()
+    assert body["total"] == 3
+    assert body["limit"] == 2 and body["offset"] == 0
+    assert len(body["items"]) == 2
+    assert set(body["items"][0]) == {"pseudonym", "status", "created_at"}
+    assert "Nom secret" not in res.text
+
+    page2 = client.get("/subjects", params={"limit": 2, "offset": 2}, headers=auditor).json()
+    assert len(page2["items"]) == 1
+    listed = [i["pseudonym"] for i in body["items"]] + [i["pseudonym"] for i in page2["items"]]
+    assert sorted(listed) == sorted(created)
+
+
+def test_list_subjects_excludes_deleted_and_validates_params(db_session, enroller, admin):
+    keep = _enroll(enroller).json()["pseudonym"]
+    gone = _enroll(enroller).json()["pseudonym"]
+    assert client.post(f"/subjects/{gone}/revoke", headers=admin).status_code == 200
+    assert client.delete(f"/subjects/{gone}", headers=admin).status_code == 200
+
+    body = client.get("/subjects", headers=admin).json()
+    assert [i["pseudonym"] for i in body["items"]] == [keep]
+    assert body["total"] == 1
+
+    assert client.get("/subjects", params={"limit": 0}, headers=admin).status_code == 422
+    assert client.get("/subjects", params={"limit": 1000}, headers=admin).status_code == 422
+    assert client.get("/subjects", params={"offset": -1}, headers=admin).status_code == 422
+
+
+def test_list_subjects_requires_authentication_and_role(db_session, identifier):
+    assert client.get("/subjects").status_code in (401, 403)
+    assert client.get("/subjects", headers=identifier).status_code == 403
