@@ -9,7 +9,6 @@ import { getSession, subscribe } from "../state/session.js";
 export default function Enroll() {
   const [session, setSession] = useState(() => getSession());
   const [faceFile, setFaceFile] = useState(null);
-  const [fingerFile, setFingerFile] = useState(null);
   const [label, setLabel] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState(null);
@@ -25,21 +24,20 @@ export default function Enroll() {
 
     setError(null);
     setResult(null);
-    if (!faceFile && !fingerFile) {
-      setError("Sélectionnez au moins une image (visage ou empreinte).");
+    if (!faceFile) {
+      setError("Sélectionnez une photo du visage.");
       return;
     }
 
     setLoading(true);
     try {
-      const data = await enrollSubject({ faceFile, fingerFile, label });
+      const data = await enrollSubject({ faceFile, label });
       setResult(data);
       setLabel("");
     } catch (err) {
       setError(err);
     } finally {
       setFaceFile(null);
-      setFingerFile(null);
       setLoading(false);
     }
   }
@@ -59,17 +57,9 @@ export default function Enroll() {
       <form onSubmit={handleSubmit}>
         <ImagePicker
           id="enroll-face"
-          label="Photo visage"
+          label="Photo visage (obligatoire)"
           file={faceFile}
           onChange={setFaceFile}
-          disabled={degraded || loading}
-        />
-
-        <ImagePicker
-          id="enroll-finger"
-          label="Image empreinte"
-          file={fingerFile}
-          onChange={setFingerFile}
           disabled={degraded || loading}
         />
 

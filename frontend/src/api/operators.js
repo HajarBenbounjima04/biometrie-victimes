@@ -19,6 +19,6 @@ export async function createOperator({ username, password, role }) {
 export async function updateOperatorStatus(operatorId, status) {
   return signedRequest(`/operators/${encodeURIComponent(operatorId)}/status`, {
     method: "PATCH",
-    body: { status },
+    body: { status: status.toLowerCase() },
   });
 }

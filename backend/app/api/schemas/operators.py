@@ -1,6 +1,5 @@
-from pydantic import BaseModel
-
 from app.storage.models import OperatorStatus, Role
+from pydantic import BaseModel
 
 
 class OperatorCreateRequest(BaseModel):
@@ -17,6 +16,14 @@ class OperatorCreateResponse(BaseModel):
 
 class OperatorStatusUpdate(BaseModel):
     status: OperatorStatus
+
+
+class OperatorSummary(BaseModel):
+    id: str
+    username: str
+    role: str
+    status: str
+
 
 class PubkeyUpload(BaseModel):
     pubkey_spki_b64: str

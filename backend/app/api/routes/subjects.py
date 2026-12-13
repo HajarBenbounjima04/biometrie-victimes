@@ -2,11 +2,13 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile, status
-from fastapi.concurrency import run_in_threadpool
-from sqlalchemy.orm import Session
-
-from app.api.schemas.subjects import EnrollResponse, SubjectMeta, TemplateMeta
+from app.api.schemas.subjects import (
+    EnrollResponse,
+    SubjectListItem,
+    SubjectListResponse,
+    SubjectMeta,
+    TemplateMeta,
+)
 from app.api.validation import read_upload
 from app.biometrics.errors import AcquisitionError
 from app.biometrics.face import extract_template, serialize_template
@@ -15,6 +17,9 @@ from app.core.db import get_session
 from app.security.deps import require_challenge, require_role
 from app.storage import repository
 from app.storage.models import Modality, Operator, Subject, Template
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/subjects", tags=["subjects"])
 
@@ -43,6 +48,32 @@ def _get_subject_or_404(db: Session, pseudonym: str) -> Subject:
     if subject is None:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return subject
+
+
+@router.get("", response_model=SubjectListResponse)
+def list_subjects(
+    limit: int = Query(default=50, ge=1, le=200),
+    offset: int = Query(default=0, ge=0),
+    db: Session = Depends(get_session),
+    _operator: Operator = Depends(require_role("read_subject_meta")),
+):
+    query = db.query(Subject)
+    total = query.count()
+    subjects = (
+        query.order_by(Subject.created_at.desc(), Subject.pseudonym)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return SubjectListResponse(
+        items=[
+            SubjectListItem(pseudonym=subject.pseudonym, status=subject.status.value)
+            for subject in subjects
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.post("/", response_model=EnrollResponse, status_code=status.HTTP_201_CREATED)

@@ -2,8 +2,6 @@
 
 import numpy as np
 import pytest
-from fastapi.testclient import TestClient
-
 from app.biometrics.errors import (
     FACE_NONE,
     AcquisitionError,
@@ -27,6 +25,7 @@ from app.storage.models import (
     Template,
     TemplateStatus,
 )
+from fastapi.testclient import TestClient
 
 client = TestClient(app, raise_server_exceptions=False)
 
@@ -209,6 +208,21 @@ def test_get_subject_returns_metadata_only(enroller, auditor):
     assert body["templates"] == [{"modality": "face", "version": 1, "status": "active"}]
     assert "Nom secret" not in res.text
     assert client.get("/subjects/unknown", headers=auditor).status_code == 404
+
+
+def test_list_subjects_returns_paginated_pseudonym_metadata(enroller, auditor):
+    pseudonym = _enroll(enroller, label="Nom secret").json()["pseudonym"]
+
+    response = client.get("/subjects?limit=1&offset=0", headers=auditor)
+
+    assert response.status_code == 200
+    assert response.json() == {
+        "items": [{"pseudonym": pseudonym, "status": "active"}],
+        "total": 1,
+        "limit": 1,
+        "offset": 0,
+    }
+    assert "Nom secret" not in response.text
 
 
 def test_revoke_then_delete_flow(db_session, enroller, admin):

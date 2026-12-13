@@ -44,7 +44,7 @@ export default function Verify() {
     setError(null);
     setLoading(true);
     try {
-      await validateDecision(result.decision_id, { decision });
+      await validateDecision(result.decision_id, { outcome: decision });
       setValidationStatus(`Décision enregistrée : ${decision}.`);
     } catch (err) {
       setError(err);
@@ -99,8 +99,8 @@ export default function Verify() {
           <ZoneBadge zone={result.zone} />
           <p>Mode : {result.mode || "—"}</p>
           <p>
-            Score visage : {result.face_score ?? "—"} · Score empreinte :{" "}
-            {result.finger_score ?? "—"} · Score fusionné :{" "}
+            Score visage : {result.scores?.face ?? "—"} · Score empreinte :{" "}
+            {result.scores?.fingerprint ?? "—"} · Score fusionné :{" "}
             <strong>{result.fused_score ?? "—"}</strong>
           </p>
 

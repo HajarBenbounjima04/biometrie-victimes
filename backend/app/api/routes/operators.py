@@ -1,10 +1,8 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
-
 from app.api.schemas.operators import (
     OperatorCreateRequest,
     OperatorCreateResponse,
     OperatorStatusUpdate,
+    OperatorSummary,
     PubkeyUpload,
 )
 from app.core.audit_port import record
@@ -14,8 +12,28 @@ from app.security.deps import require_challenge, require_role
 from app.security.passwords import hash_password
 from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
 from app.storage.models import Operator, OperatorStatus
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/operators", tags=["operators"])
+
+
+@router.get("/", response_model=list[OperatorSummary])
+def list_operators(
+    db: Session = Depends(get_session),
+    _admin: Operator = Depends(require_role("read_operators")),
+):
+    operators = db.query(Operator).order_by(Operator.username).all()
+    return [
+        OperatorSummary(
+            id=operator.id,
+            username=operator.username,
+            role=operator.role.value,
+            status=operator.status.value,
+        )
+        for operator in operators
+    ]
+
 
 @router.post("/", response_model=OperatorCreateResponse, status_code=status.HTTP_201_CREATED)
 def create_operator(

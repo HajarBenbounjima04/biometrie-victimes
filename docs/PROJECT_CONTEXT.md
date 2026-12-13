@@ -185,6 +185,7 @@ Statuts : opérateur `active | suspended | revoked` ; référence `active | revo
 | Action | ADMIN | ENROLLER | IDENTIFIER | AUDITOR |
 |---|:-:|:-:|:-:|:-:|
 | Créer / suspendre / révoquer un opérateur | ✅ | ❌ | ❌ | ❌ |
+| Lister les opérateurs | ✅ | ❌ | ❌ | ❌ |
 | Enregistrer la clé publique d'un opérateur | ✅ | ✅ | ❌ | ❌ |
 | Enrôler / mettre à jour une référence | ❌ | ✅ | ❌ | ❌ |
 | Révoquer / supprimer une référence | ✅ | ❌ | ❌ | ❌ |
@@ -198,7 +199,7 @@ Photo présentée devant la caméra (liveness reporté en V2, limite à document
 
 ---
 
-## 8. API REST (contrat cible V1 – à figer en J3)
+## 8. API REST (contrat OpenAPI courant)
 
 | Méthode et chemin | Rôle requis | Description |
 |---|---|---|
@@ -207,18 +208,24 @@ Photo présentée devant la caméra (liveness reporté en V2, limite à document
 | `POST /auth/totp` | partiel | validation TOTP → session |
 | `POST /auth/refresh` · `POST /auth/logout` | session | rotation / révocation |
 | `GET /auth/challenge` | session | nonce serveur à signer |
-| `POST /operators` | ADMIN | création d'un opérateur |
-| `PATCH /operators/{id}/status` | ADMIN | suspension / révocation |
-| `POST /operators/{id}/pubkey` | ADMIN, ENROLLER | enregistrer la clé publique |
-| `POST /subjects` | ENROLLER | enrôlement (images + signature du nonce) |
+| `GET /operators/` | ADMIN | liste publique des opérateurs (id, nom, rôle, statut) |
+| `POST /operators/` | ADMIN | création d'un opérateur |
+| `PATCH /operators/{operator_id}/status` | ADMIN | suspension / révocation |
+| `POST /operators/{operator_id}/pubkey` | ADMIN, ENROLLER | enregistrer la clé publique SPKI |
+| `GET /subjects?limit=&offset=` | ADMIN, ENROLLER, AUDITOR | liste paginée de pseudonymes et statuts |
+| `POST /subjects/` | ENROLLER | enrôlement du visage (`image`) + signature du nonce |
 | `GET /subjects/{pseudonym}` | ADMIN, ENROLLER, AUDITOR | métadonnées uniquement |
-| `PUT /subjects/{pseudonym}` | ENROLLER | mise à jour (nouvelle version) |
+| `POST /subjects/{pseudonym}/face` | ENROLLER | ré-enrôlement visage (nouvelle version) |
 | `POST /subjects/{pseudonym}/revoke` | ADMIN | révocation |
 | `DELETE /subjects/{pseudonym}` | ADMIN | effacement cryptographique |
-| `POST /verify` | IDENTIFIER | 1:1, scores par modalité + fusion + zone |
-| `POST /identify` | IDENTIFIER | 1:N expérimental, top-K |
-| `POST /decisions/{id}/validate` | IDENTIFIER | validation humaine |
+| `POST /verify` | IDENTIFIER | multipart `pseudonym`, `face`, `fingerprint`; 1:1 |
+| `POST /identify` | IDENTIFIER | multipart `face`, `fingerprint`, `top_k`; 1:N |
+| `POST /decisions/{decision_id}/validate` | IDENTIFIER | JSON `outcome` (`CONFIRMED` / `REJECTED`) |
 | `GET /audit` · `GET /audit/verify` | AUDITOR | lecture et vérification de la chaîne |
+
+`/openapi.json` est la source de vérité pour les champs et les routes. Les opérations
+d'écriture biométriques et de validation exigent les en-têtes de défi ECDSA P-256; le corps
+multipart d'enrôlement accepte uniquement une photo de visage.
 
 Codes : `200/201` succès · `400` entrée invalide · `401` non authentifié / signature invalide · `403` rôle insuffisant · `409` rejeu · `422` validation Pydantic · `429` débit. **Pas de `500` en fonctionnement normal.**
 

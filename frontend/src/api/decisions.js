@@ -9,7 +9,7 @@ export async function verifySubject({ pseudonym, faceFile, fingerFile }) {
   const formData = new FormData();
   formData.append("pseudonym", pseudonym.trim());
   if (faceFile) formData.append("face", faceFile);
-  if (fingerFile) formData.append("finger", fingerFile);
+  if (fingerFile) formData.append("fingerprint", fingerFile);
 
   return signedRequest("/verify", {
     method: "POST",
@@ -20,7 +20,7 @@ export async function verifySubject({ pseudonym, faceFile, fingerFile }) {
 export async function identifySubject({ faceFile, fingerFile }) {
   const formData = new FormData();
   if (faceFile) formData.append("face", faceFile);
-  if (fingerFile) formData.append("finger", fingerFile);
+  if (fingerFile) formData.append("fingerprint", fingerFile);
 
   return signedRequest("/identify", {
     method: "POST",
@@ -28,12 +28,9 @@ export async function identifySubject({ faceFile, fingerFile }) {
   });
 }
 
-export async function validateDecision(decisionId, { decision, comment = "" }) {
+export async function validateDecision(decisionId, { outcome }) {
   return signedRequest(`/decisions/${encodeURIComponent(decisionId)}/validate`, {
     method: "POST",
-    body: {
-      decision,
-      comment: comment.trim() || null,
-    },
+    body: { outcome },
   });
 }

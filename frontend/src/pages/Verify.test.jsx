@@ -22,8 +22,7 @@ describe("Verify page (T16.3)", () => {
         decision_id: "dec-1",
         mode: "multimodal",
         zone: "ACCEPT",
-        face_score: 0.92,
-        finger_score: 0.88,
+        scores: { face: 0.92, fingerprint: 0.88 },
         fused_score: 0.9,
       })
       .mockResolvedValueOnce({ status: "validated" });
@@ -41,6 +40,7 @@ describe("Verify page (T16.3)", () => {
     await waitFor(() => {
       expect(screen.getByText(/ACCEPT — Zone acceptée/i)).toBeInTheDocument();
     });
+    expect(screen.getByText(/Score visage : 0\.92/)).toBeInTheDocument();
     expect(screen.getByText(/Une validation humaine est requise\./i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Valider la correspondance/i }));
@@ -49,7 +49,7 @@ describe("Verify page (T16.3)", () => {
     });
     expect(signedSpy).toHaveBeenLastCalledWith("/decisions/dec-1/validate", {
       method: "POST",
-      body: { decision: "CONFIRMED", comment: null },
+      body: { outcome: "CONFIRMED" },
     });
   });
 });

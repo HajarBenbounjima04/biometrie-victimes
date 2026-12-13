@@ -1,12 +1,11 @@
 import pytest
-from fastapi.testclient import TestClient
-
 from app.core.db import Base, SessionLocal, engine
 from app.main import app
 from app.security.deps import require_challenge
 from app.security.passwords import hash_password
 from app.security.sessions import create_access_token
 from app.storage.models import Operator, OperatorStatus, Role
+from fastapi.testclient import TestClient
 
 client = TestClient(app)
 
@@ -53,4 +52,13 @@ def test_create_operator_duplicate(admin_headers):
     payload = {"username": "admin_test_ops", "password": "ValidPassword123!", "role": "AUDITOR"}
     res = client.post("/operators/", json=payload, headers=admin_headers)
     assert res.status_code == 400
+
+
+def test_list_operators_returns_only_public_summary_fields(admin_headers):
+    res = client.get("/operators/", headers=admin_headers)
+
+    assert res.status_code == 200
+    assert len(res.json()) == 1
+    assert set(res.json()[0]) == {"id", "username", "role", "status"}
+    assert res.json()[0]["username"] == "admin_test_ops"
     

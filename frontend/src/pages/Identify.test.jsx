@@ -11,41 +11,30 @@ describe("Identify page (T16.4)", () => {
     vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
   });
 
-  it("displays ranked candidates, ambiguous flag, triage notice, and handles 409", async () => {
+  it("displays ranked candidates and validates the shared identification decision", async () => {
     const signedSpy = vi
       .spyOn(client, "signedRequest")
       .mockResolvedValueOnce({
+        decision_id: "dec-1",
+        zone: "REVIEW",
         candidates: [
           {
             rank: 1,
-            decision_id: "dec-1",
             pseudonym: "SUBJ_A",
             zone: "REVIEW",
             ambiguous: true,
-            face_score: 0.78,
-            finger_score: 0.75,
             fused_score: 0.76,
           },
           {
             rank: 2,
-            decision_id: "dec-2",
             pseudonym: "SUBJ_B",
             zone: "REJECT",
             ambiguous: false,
-            face_score: 0.4,
-            finger_score: 0.35,
             fused_score: 0.38,
           },
         ],
       })
-      .mockResolvedValueOnce({ status: "validated" })
-      .mockRejectedValueOnce(
-        new client.ApiError(409, {
-          error: "conflict",
-          code: "ALREADY_VALIDATED",
-          message: "Décision déjà validée.",
-        })
-      );
+      .mockResolvedValueOnce({ decision_id: "dec-1", outcome: "CONFIRMED" });
 
     render(<Identify />);
 
@@ -64,20 +53,42 @@ describe("Identify page (T16.4)", () => {
     expect(screen.getByText(/Rang 2 — SUBJ_B/)).toBeInTheDocument();
     expect(screen.getByText(/Ambigu/i)).toBeInTheDocument();
 
-    const commentInputs = screen.getAllByLabelText(/Commentaire/i);
-    fireEvent.change(commentInputs[0], { target: { value: "Vérifié" } });
-    fireEvent.click(screen.getAllByRole("button", { name: /Confirmer/i })[0]);
+    fireEvent.click(screen.getByRole("button", { name: /Confirmer/i }));
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(/Validation enregistrée : CONFIRMED/i);
     });
     expect(signedSpy).toHaveBeenNthCalledWith(2, "/decisions/dec-1/validate", {
       method: "POST",
-      body: { decision: "CONFIRMED", comment: "Vérifié" },
+      body: { outcome: "CONFIRMED" },
     });
+    expect(screen.queryByRole("button", { name: /Rejeter/i })).not.toBeInTheDocument();
+  });
 
-    // Deuxième candidat retourne 409 déjà validé
+  it("allows validation of an identification result with no candidates", async () => {
+    const signedSpy = vi
+      .spyOn(client, "signedRequest")
+      .mockResolvedValueOnce({
+        decision_id: "dec-empty",
+        zone: "REJECT",
+        candidates: [],
+      })
+      .mockResolvedValueOnce({ decision_id: "dec-empty", outcome: "REJECTED" });
+
+    render(<Identify />);
+    fireEvent.change(screen.getByLabelText(/Photo visage/i), {
+      target: { files: [new File(["f"], "face.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Identifier \(1:N\)/i }));
+
+    expect(await screen.findByText(/Aucun candidat n'a été trouvé/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Rejeter/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Décision déjà validée\./i);
+
+    await waitFor(() => {
+      expect(signedSpy).toHaveBeenLastCalledWith("/decisions/dec-empty/validate", {
+        method: "POST",
+        body: { outcome: "REJECTED" },
+      });
+    });
   });
 });

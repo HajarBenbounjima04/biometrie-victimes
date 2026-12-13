@@ -5,6 +5,7 @@ PERMISSIONS = {
     "create_operator": [Role.ADMIN],
     "change_operator_status": [Role.ADMIN],
     "register_pubkey": [Role.ADMIN, Role.ENROLLER],
+    "read_operators": [Role.ADMIN],
     "enroll_subject": [Role.ENROLLER],
     "revoke_subject": [Role.ADMIN],
     "delete_subject": [Role.ADMIN],
