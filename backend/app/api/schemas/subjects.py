@@ -34,3 +34,16 @@ class SubjectMeta(BaseModel):
     status: str
     created_at: datetime
     templates: list[TemplateMeta]
+
+
+class SubjectListItem(BaseModel):
+    pseudonym: str
+    status: str
+    created_at: datetime
+
+
+class SubjectList(BaseModel):
+    items: list[SubjectListItem]
+    total: int
+    limit: int
+    offset: int

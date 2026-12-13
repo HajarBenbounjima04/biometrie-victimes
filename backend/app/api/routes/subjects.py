@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -10,6 +10,8 @@ from app.api.schemas.subjects import (
     EnrolledTemplate,
     EnrollResponse,
     FaceQuality,
+    SubjectList,
+    SubjectListItem,
     SubjectMeta,
     TemplateMeta,
 )
@@ -20,11 +22,12 @@ from app.core.audit_port import record
 from app.core.db import get_session
 from app.security.deps import require_challenge, require_role
 from app.storage import repository
-from app.storage.models import Modality, Operator, Subject, Template
+from app.storage.models import Modality, Operator, Subject, SubjectStatus, Template
 
 router = APIRouter(prefix="/subjects", tags=["subjects"])
 
 MAX_LABEL_LENGTH = 200
+MAX_LIST_LIMIT = 100
 NOT_FOUND = "Sujet introuvable."
 
 
@@ -143,6 +146,36 @@ async def update_subject(
     record("TEMPLATE_UPDATED", actor=operator.id, target=pseudonym,
            details={"count": len(stored), "version": max(t.version for t in stored)})
     return _enroll_response(pseudonym, stored)
+
+
+@router.get("", response_model=SubjectList)
+def list_subjects(
+    limit: Annotated[int, Query(ge=1, le=MAX_LIST_LIMIT)] = 10,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    db: Session = Depends(get_session),
+    operator: Operator = Depends(require_role("read_subject_meta")),
+):
+    """Liste paginée (pseudonyme, statut, date) : jamais de libellé d'identité ni de gabarit.
+
+    Les sujets effacés n'apparaissent pas. Tri : plus récents d'abord.
+    """
+    query = db.query(Subject).filter(Subject.status != SubjectStatus.DELETED)
+    total = query.count()
+    rows = (
+        query.order_by(Subject.created_at.desc(), Subject.pseudonym)
+        .offset(offset)
+        .limit(limit)
+        .all()
+    )
+    return SubjectList(
+        items=[
+            SubjectListItem(pseudonym=r.pseudonym, status=r.status.value, created_at=r.created_at)
+            for r in rows
+        ],
+        total=total,
+        limit=limit,
+        offset=offset,
+    )
 
 
 @router.get("/{pseudonym}", response_model=SubjectMeta)
