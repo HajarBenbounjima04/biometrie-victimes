@@ -98,7 +98,7 @@ def add_template(session: Session, pseudonym: str, modality: Modality, plaintext
     session.commit()
     return template
 
-def iter_active_templates(session: Session, modality: Modality = None):
+def iter_active_templates(session: Session, modality: Modality = None, pseudonym: str = None):
     """
     Générateur qui parcourt tous les gabarits actifs.
     Déchiffre au fil de l'eau (pas de stockage en clair en mémoire).
@@ -106,7 +106,9 @@ def iter_active_templates(session: Session, modality: Modality = None):
     query = session.query(Template).filter(Template.status == TemplateStatus.ACTIVE)
     if modality:
         query = query.filter(Template.modality == modality)
-        
+    if pseudonym:
+        query = query.filter(Template.pseudonym == pseudonym)
+
     for tpl in query:
         aad = f"{tpl.pseudonym}|{tpl.modality.value}|{tpl.version}".encode("utf-8")
         blob = EncryptedBlob(ciphertext=bytes.fromhex(tpl.ciphertext), wrapped_dek=bytes.fromhex(tpl.wrapped_dek))
