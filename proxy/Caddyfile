@@ -22,8 +22,8 @@ https://localhost:8443 {
         reverse_proxy backend:8000
     }
 
-    # Pour l'instant, on ne sert pas le frontend (M4 le fera en T17.3)
+    # Frontend React (servi par Nginx sur frontend:5173)
     handle {
-        respond "Frontend non disponible" 404
+        reverse_proxy frontend:5173
     }
 }
