@@ -51,3 +51,15 @@ Limitation à 10 requêtes par minute par IP sur `/auth/login` et `/auth/totp` v
   - `Permissions-Policy` : Restreint l'accès à la caméra.
 - **En-tête `Server`** : Supprimé pour ne pas révéler la technologie utilisée (Caddy).
 - **TLS 1.1** : Refusé (seuls TLS 1.2 et 1.3 sont acceptés).
+
+## Mode dégradé (limite V1)
+
+Pour la V1, le mode dégradé a été désactivé par défaut (`degraded = False` dans les jetons JWT). 
+Cela signifie que l'authentification par mot de passe + TOTP suffit pour toutes les actions, sans vérification biométrique supplémentaire de l'opérateur.
+
+**Justification :** Débloquer le frontend (M4) et simplifier la V1.
+
+**Limite :** L'exigence F-02b (privilèges réduits en mode secours) n'est pas pleinement respectée. 
+En V2, une route `POST /auth/biometric` permettra à l'opérateur de lever le mode dégradé après vérification biométrique.
+
+**Sécurité résiduelle :** Les routes sensibles restent protégées par le RBAC (`require_role`) et le défi-réponse anti-rejeu (`require_challenge`).
