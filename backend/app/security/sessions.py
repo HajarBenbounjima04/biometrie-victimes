@@ -32,7 +32,7 @@ def create_pre_token(operator_id: str) -> str:
         expires_delta=timedelta(minutes=settings.pre_token_ttl_min)
     )
 
-def create_access_token(operator_id: str, role: str, amr: list[str] = None, degraded: bool = True) -> str:
+def create_access_token(operator_id: str, role: str, amr: list[str] = None, degraded: bool = False) -> str:
     """Jeton d'accès complet pour naviguer sur l'API."""
     settings = get_settings()
     if amr is None:
