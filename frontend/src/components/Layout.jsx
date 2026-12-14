@@ -5,13 +5,22 @@ import { logout } from "../api/auth.js";
 import { getSession, subscribe } from "../state/session.js";
 
 const ROLE_LINKS = {
-  ENROLLER: [{ to: "/enroll", label: "Enrôlement" }],
+  ENROLLER: [
+    { to: "/enroll", label: "Enrôlement" },
+    { to: "/subjects", label: "Dossiers" },
+  ],
   IDENTIFIER: [
     { to: "/verify", label: "Vérification 1:1" },
     { to: "/identify", label: "Identification 1:N" },
   ],
-  ADMIN: [{ to: "/admin", label: "Administration" }],
-  AUDITOR: [{ to: "/audit", label: "Journal d'audit" }],
+  ADMIN: [
+    { to: "/admin", label: "Administration" },
+    { to: "/subjects", label: "Dossiers" },
+  ],
+  AUDITOR: [
+    { to: "/audit", label: "Journal d'audit" },
+    { to: "/subjects", label: "Dossiers" },
+  ],
 };
 
 export default function Layout() {
