@@ -10,6 +10,7 @@ import Forbidden from "./pages/Forbidden.jsx";
 import Identify from "./pages/Identify.jsx";
 import Login from "./pages/Login.jsx";
 import NotFound from "./pages/NotFound.jsx";
+import Subjects from "./pages/Subjects.jsx";
 import Verify from "./pages/Verify.jsx";
 
 export default function AppRoutes() {
@@ -32,6 +33,14 @@ export default function AppRoutes() {
           element={
             <ProtectedRoute allowedRoles={["ENROLLER"]}>
               <Enroll />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="subjects"
+          element={
+            <ProtectedRoute allowedRoles={["ENROLLER", "ADMIN", "AUDITOR"]}>
+              <Subjects />
             </ProtectedRoute>
           }
         />
