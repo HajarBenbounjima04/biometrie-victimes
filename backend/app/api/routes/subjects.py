@@ -85,32 +85,6 @@ def _get_subject_or_404(db: Session, pseudonym: str) -> Subject:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return subject
 
-
-@router.get("", response_model=SubjectList)
-def list_subjects(
-    limit: int = Query(default=50, ge=1, le=200),
-    offset: int = Query(default=0, ge=0),
-    db: Session = Depends(get_session),
-    _operator: Operator = Depends(require_role("read_subject_meta")),
-):
-    query = db.query(Subject)
-    total = query.count()
-    subjects = (
-        query.order_by(Subject.created_at.desc(), Subject.pseudonym)
-        .offset(offset)
-        .limit(limit)
-        .all()
-    )
-    return SubjectList(
-        items=[
-            SubjectListItem(pseudonym=subject.pseudonym, status=subject.status.value)
-            for subject in subjects
-        ],
-        total=total,
-        limit=limit,
-        offset=offset,
-    )
-
 def _store(db: Session, pseudonym: str, items) -> list[EnrolledTemplate]:
     stored = []
     for modality, data, quality in items:
