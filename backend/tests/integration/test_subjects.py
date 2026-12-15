@@ -220,12 +220,14 @@ def test_list_subjects_returns_paginated_pseudonym_metadata(enroller, auditor):
     response = client.get("/subjects?limit=1&offset=0", headers=auditor)
 
     assert response.status_code == 200
-    assert response.json() == {
-        "items": [{"pseudonym": pseudonym, "status": "active"}],
-        "total": 1,
-        "limit": 1,
-        "offset": 0,
+    body = response.json()
+    assert body == {
+    "items": [{"pseudonym": pseudonym, "status": "active", "created_at": body["items"][0]["created_at"]}],
+    "total": 1,
+    "limit": 1,
+    "offset": 0,
     }
+    assert body["items"][0]["created_at"] is not None
     assert "Nom secret" not in response.text
 
 
