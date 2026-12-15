@@ -39,9 +39,6 @@ class SubjectMeta(BaseModel):
 class SubjectListItem(BaseModel):
     pseudonym: str
     status: str
-
-
-class SubjectListResponse(BaseModel):
     created_at: datetime
 
 
