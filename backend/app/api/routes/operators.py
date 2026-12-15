@@ -1,3 +1,6 @@
+from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
+
 from app.api.schemas.operators import (
     OperatorCreateRequest,
     OperatorCreateResponse,
@@ -12,8 +15,6 @@ from app.security.deps import require_challenge, require_role
 from app.security.passwords import hash_password
 from app.security.totp import encrypt_totp_secret, generate_totp_secret, get_provisioning_uri
 from app.storage.models import Operator, OperatorStatus
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy.orm import Session
 
 router = APIRouter(prefix="/operators", tags=["operators"])
 

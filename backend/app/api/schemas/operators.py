@@ -1,5 +1,6 @@
-from app.storage.models import OperatorStatus, Role
 from pydantic import BaseModel
+
+from app.storage.models import OperatorStatus, Role
 
 
 class OperatorCreateRequest(BaseModel):

@@ -2,7 +2,7 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, Form, HTTPException, Query, status
+from fastapi import APIRouter, Depends, Form, HTTPException, Query, UploadFile, status
 from fastapi.concurrency import run_in_threadpool
 from sqlalchemy.orm import Session
 
@@ -86,7 +86,7 @@ def _get_subject_or_404(db: Session, pseudonym: str) -> Subject:
     return subject
 
 
-@router.get("", response_model=SubjectListResponse)
+@router.get("", response_model=SubjectList)
 def list_subjects(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
@@ -101,7 +101,7 @@ def list_subjects(
         .limit(limit)
         .all()
     )
-    return SubjectListResponse(
+    return SubjectList(
         items=[
             SubjectListItem(pseudonym=subject.pseudonym, status=subject.status.value)
             for subject in subjects
@@ -109,6 +109,8 @@ def list_subjects(
         total=total,
         limit=limit,
         offset=offset,
+    )
+
 def _store(db: Session, pseudonym: str, items) -> list[EnrolledTemplate]:
     stored = []
     for modality, data, quality in items:
