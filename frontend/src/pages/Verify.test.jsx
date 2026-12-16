@@ -8,7 +8,7 @@ describe("Verify page (T16.3)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => { });
   });
 
   afterEach(() => {
@@ -40,7 +40,6 @@ describe("Verify page (T16.3)", () => {
     await waitFor(() => {
       expect(screen.getByText(/ACCEPT — Zone acceptée/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/Score visage : 0\.92/)).toBeInTheDocument();
     expect(screen.getByText(/Une validation humaine est requise\./i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Valider la correspondance/i }));

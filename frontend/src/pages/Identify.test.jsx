@@ -8,33 +8,44 @@ describe("Identify page (T16.4)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => { });
   });
 
   it("displays ranked candidates and validates the shared identification decision", async () => {
     const signedSpy = vi
       .spyOn(client, "signedRequest")
       .mockResolvedValueOnce({
-        decision_id: "dec-1",
-        zone: "REVIEW",
         candidates: [
           {
             rank: 1,
+            decision_id: "dec-1",
             pseudonym: "SUBJ_A",
             zone: "REVIEW",
             ambiguous: true,
+            face_score: 0.78,
+            finger_score: 0.75,
             fused_score: 0.76,
           },
           {
             rank: 2,
+            decision_id: "dec-2",
             pseudonym: "SUBJ_B",
             zone: "REJECT",
             ambiguous: false,
+            face_score: 0.4,
+            finger_score: 0.35,
             fused_score: 0.38,
           },
         ],
       })
-      .mockResolvedValueOnce({ decision_id: "dec-1", outcome: "CONFIRMED" });
+      .mockResolvedValueOnce({ status: "validated" })
+      .mockRejectedValueOnce(
+        new client.ApiError(409, {
+          error: "conflict",
+          code: "ALREADY_VALIDATED",
+          message: "Décision déjà validée.",
+        })
+      );
 
     render(<Identify />);
 
@@ -53,7 +64,9 @@ describe("Identify page (T16.4)", () => {
     expect(screen.getByText(/Rang 2 — SUBJ_B/)).toBeInTheDocument();
     expect(screen.getByText(/Ambigu/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Confirmer/i }));
+    const commentInputs = screen.getAllByLabelText(/Commentaire/i);
+    fireEvent.change(commentInputs[0], { target: { value: "Vérifié" } });
+    fireEvent.click(screen.getAllByRole("button", { name: /Confirmer/i })[0]);
 
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(/Validation enregistrée : CONFIRMED/i);
