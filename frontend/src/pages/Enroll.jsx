@@ -64,7 +64,6 @@ export default function Enroll() {
           onChange={setFaceFile}
           disabled={degraded || loading}
         />
-
         <ImagePicker
           id="enroll-finger"
           label="Image empreinte"

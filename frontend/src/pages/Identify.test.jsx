@@ -8,10 +8,10 @@ describe("Identify page (T16.4)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => { });
   });
 
-  it("displays ranked candidates, ambiguous flag, triage notice, and handles 409", async () => {
+  it("displays ranked candidates and validates the shared identification decision", async () => {
     const signedSpy = vi
       .spyOn(client, "signedRequest")
       .mockResolvedValueOnce({
@@ -73,11 +73,35 @@ describe("Identify page (T16.4)", () => {
     });
     expect(signedSpy).toHaveBeenNthCalledWith(2, "/decisions/dec-1/validate", {
       method: "POST",
-      body: { decision: "CONFIRMED", comment: "Vérifié" },
+      body: { outcome: "CONFIRMED" },
     });
+    expect(screen.queryByRole("button", { name: /Rejeter/i })).not.toBeInTheDocument();
+  });
 
-    // Deuxième candidat retourne 409 déjà validé
+  it("allows validation of an identification result with no candidates", async () => {
+    const signedSpy = vi
+      .spyOn(client, "signedRequest")
+      .mockResolvedValueOnce({
+        decision_id: "dec-empty",
+        zone: "REJECT",
+        candidates: [],
+      })
+      .mockResolvedValueOnce({ decision_id: "dec-empty", outcome: "REJECTED" });
+
+    render(<Identify />);
+    fireEvent.change(screen.getByLabelText(/Photo visage/i), {
+      target: { files: [new File(["f"], "face.jpg", { type: "image/jpeg" })] },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Identifier \(1:N\)/i }));
+
+    expect(await screen.findByText(/Aucun candidat n'a été trouvé/i)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Rejeter/i }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/Décision déjà validée\./i);
+
+    await waitFor(() => {
+      expect(signedSpy).toHaveBeenLastCalledWith("/decisions/dec-empty/validate", {
+        method: "POST",
+        body: { outcome: "REJECTED" },
+      });
+    });
   });
 });

@@ -85,7 +85,6 @@ def _get_subject_or_404(db: Session, pseudonym: str) -> Subject:
         raise HTTPException(status_code=404, detail=NOT_FOUND)
     return subject
 
-
 def _store(db: Session, pseudonym: str, items) -> list[EnrolledTemplate]:
     stored = []
     for modality, data, quality in items:

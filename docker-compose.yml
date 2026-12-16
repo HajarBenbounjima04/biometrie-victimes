@@ -9,16 +9,25 @@ services:
     environment:
       - ENV=development
       - DATABASE_URL=sqlite:///./data/biometric.db
-      - KEK_PATH=app/secrets/dev/kek.key
-      - JWT_SECRET_PATH=app/secrets/dev/jwt.key
-      - PSEUDO_KEY_PATH=app/secrets/dev/pseudo.key
-      - DECISION_KEY_PATH=app/secrets/dev/decision.key
+      - KEK_PATH=/app/secrets/dev/kek.key
+      - JWT_SECRET_PATH=/app/secrets/dev/jwt.key
+      - PSEUDO_KEY_PATH=/app/secrets/dev/pseudo.key
+      - DECISION_KEY_PATH=/app/secrets/dev/decision.key
       - ALLOWED_ORIGINS=["https://localhost:8443"]
     volumes:
       - ./backend/data:/app/data
       - ./secrets:/app/secrets:ro
+      - ./backend/config:/app/config:ro
     tmpfs:
       - /app/tmp_raw
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    expose:
+      - "5173"
     restart: unless-stopped
 
   proxy:
@@ -33,6 +42,7 @@ services:
       - caddy_config:/config
     depends_on:
       - backend
+      - frontend
     restart: unless-stopped
 
 volumes:

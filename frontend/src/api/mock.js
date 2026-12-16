@@ -88,6 +88,34 @@ export async function mockFetch(path, options = {}) {
     return mockResponse(200, { nonce: "mock-nonce-123456" });
   }
 
+  if (method === "GET" && path === "/operators/") {
+    return mockResponse(200, []);
+  }
+
+  if (method === "POST" && path === "/operators/") {
+    return mockResponse(201, {
+      id: "op-mock-created",
+      username: body?.username,
+      role: body?.role,
+      totp_secret: "JBSWY3DPEHPK3PXP",
+      totp_uri: `otpauth://totp/Biometrie:${encodeURIComponent(body?.username || "")}?secret=JBSWY3DPEHPK3PXP`,
+    });
+  }
+
+  if (method === "PATCH" && /^\/operators\/[^/]+\/status$/.test(path)) {
+    return mockResponse(200, { status: "success", new_status: body?.status });
+  }
+
+  if (method === "GET" && path.startsWith("/subjects?")) {
+    const params = new URLSearchParams(path.split("?")[1]);
+    return mockResponse(200, {
+      items: [],
+      total: 0,
+      limit: Number(params.get("limit") || 10),
+      offset: Number(params.get("offset") || 0),
+    });
+  }
+
   if (method === "POST" && /^\/operators\/[^/]+\/pubkey$/.test(path)) {
     return mockResponse(200, {
       status: "success",
@@ -98,34 +126,41 @@ export async function mockFetch(path, options = {}) {
   if (method === "POST" && path === "/subjects/") {
     return mockResponse(201, {
       pseudonym: "SUBJ_MOCK_001",
-      modality: "multimodal",
+      modality: "face",
       version: 1,
-      quality: { face: "ok", finger: "ok" },
     });
+  }
+
+  if (method === "POST" && /^\/subjects\/[^/]+\/revoke$/.test(path)) {
+    return mockResponse(200, { status: "revoked" });
+  }
+
+  if (method === "DELETE" && /^\/subjects\/[^/]+$/.test(path)) {
+    return mockResponse(200, { status: "deleted" });
   }
 
   if (method === "POST" && path === "/verify") {
     return mockResponse(200, {
       decision_id: "dec-verify-1",
+      pseudonym: "SUBJ_MOCK_001",
       mode: "multimodal",
       zone: "ACCEPT",
-      face_score: 0.91,
-      finger_score: 0.87,
       fused_score: 0.89,
+      thresholds_version: "mock-v1",
+      scores: { face: 0.91, fingerprint: 0.87 },
     });
   }
 
   if (method === "POST" && path === "/identify") {
     return mockResponse(200, {
+      decision_id: "dec-identify-1",
+      zone: "REVIEW",
       candidates: [
         {
           rank: 1,
-          decision_id: "dec-id-1",
           pseudonym: "SUBJ_MOCK_001",
           zone: "REVIEW",
           ambiguous: true,
-          face_score: 0.78,
-          finger_score: 0.74,
           fused_score: 0.76,
         },
       ],
@@ -133,7 +168,11 @@ export async function mockFetch(path, options = {}) {
   }
 
   if (method === "POST" && /^\/decisions\/[^/]+\/validate$/.test(path)) {
-    return mockResponse(200, { status: "validated" });
+    const decisionId = path.split("/")[2];
+    return mockResponse(200, {
+      decision_id: decisionId,
+      outcome: body?.outcome,
+    });
   }
 
   return mockResponse(404, {

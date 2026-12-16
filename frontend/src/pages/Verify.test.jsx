@@ -8,7 +8,7 @@ describe("Verify page (T16.3)", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:preview");
-    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => {});
+    vi.spyOn(URL, "revokeObjectURL").mockImplementation(() => { });
   });
 
   afterEach(() => {
@@ -22,8 +22,7 @@ describe("Verify page (T16.3)", () => {
         decision_id: "dec-1",
         mode: "multimodal",
         zone: "ACCEPT",
-        face_score: 0.92,
-        finger_score: 0.88,
+        scores: { face: 0.92, fingerprint: 0.88 },
         fused_score: 0.9,
       })
       .mockResolvedValueOnce({ status: "validated" });
@@ -49,7 +48,7 @@ describe("Verify page (T16.3)", () => {
     });
     expect(signedSpy).toHaveBeenLastCalledWith("/decisions/dec-1/validate", {
       method: "POST",
-      body: { decision: "CONFIRMED", comment: null },
+      body: { outcome: "CONFIRMED" },
     });
   });
 });
