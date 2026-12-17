@@ -99,8 +99,8 @@ export default function Verify() {
           <ZoneBadge zone={result.zone} />
           <p>Mode : {result.mode || "—"}</p>
           <p>
-            Score visage : {result.scores?.face ?? "—"} · Score empreinte :{" "}
-            {result.scores?.fingerprint ?? "—"} · Score fusionné :{" "}
+            Score visage : {result.face_score ?? "—"} · Score empreinte :{" "}
+            {result.finger_score ?? "—"} · Score fusionné :{" "}
             <strong>{result.fused_score ?? "—"}</strong>
           </p>
 
