@@ -19,3 +19,4 @@ class RefreshRequest(BaseModel):
 
 class ChallengeResponse(BaseModel):
     nonce: str
+

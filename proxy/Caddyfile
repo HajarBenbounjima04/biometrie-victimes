@@ -1,13 +1,10 @@
 {
-    # Désactiver l'administration à distance (sécurité)
     admin off
 }
 
 https://localhost:8443 {
-    # Certificats SSL locaux (montés depuis le dossier certs/)
     tls /etc/caddy/certs/localhost.pem /etc/caddy/certs/localhost-key.pem
 
-    # En-têtes de sécurité
     header {
         Strict-Transport-Security "max-age=31536000; includeSubDomains; preload"
         Content-Security-Policy "default-src 'self'; img-src 'self' blob: data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
@@ -17,7 +14,7 @@ https://localhost:8443 {
         -Server
     }
 
-    # Redirection de /api/* vers le backend (en retirant /api)
+    # Redirection de /api/* vers le backend
     handle_path /api/* {
         reverse_proxy backend:8000
     }
