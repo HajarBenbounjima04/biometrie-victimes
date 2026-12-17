@@ -28,9 +28,10 @@ export async function identifySubject({ faceFile, fingerFile }) {
   });
 }
 
-export async function validateDecision(decisionId, { outcome }) {
+export async function validateDecision(decisionId, { outcome, comment = "" }) {
+  const trimmed = comment.trim();
   return signedRequest(`/decisions/${encodeURIComponent(decisionId)}/validate`, {
     method: "POST",
-    body: { outcome },
+    body: trimmed ? { outcome, comment: trimmed } : { outcome },
   });
 }
