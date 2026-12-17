@@ -7,6 +7,7 @@ export default function Dashboard() {
   const [session, setSession] = useState(() => getSession());
 
   useEffect(() => subscribe(setSession), []);
+  const role = session.operator?.role;
 
   return (
     <section>
@@ -16,7 +17,11 @@ export default function Dashboard() {
         <strong>{session.operator?.role}</strong>).
       </p>
       <p>Prototype académique — toute correspondance biométrique requiert une validation humaine.</p>
-      <KeyActivation operatorId={session.operator?.id} />
+      {role === "AUDITOR" ? (
+        <p>Ce rôle ne signe aucune action : aucune clé n&apos;est nécessaire.</p>
+      ) : (
+        <KeyActivation operatorId={session.operator?.id} selfRegister={role !== "IDENTIFIER"} />
+      )}
     </section>
   );
 }

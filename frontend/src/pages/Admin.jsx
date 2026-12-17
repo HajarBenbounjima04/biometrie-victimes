@@ -1,6 +1,11 @@
 // frontend/src/pages/Admin.jsx
 import { useCallback, useEffect, useState } from "react";
-import { createOperator, listOperators, updateOperatorStatus } from "../api/operators.js";
+import {
+  createOperator,
+  listOperators,
+  registerOperatorKey,
+  updateOperatorStatus,
+} from "../api/operators.js";
 import { deleteSubject, listSubjects, revokeSubject } from "../api/subjects.js";
 import ErrorBanner from "../components/ErrorBanner.jsx";
 import Spinner from "../components/Spinner.jsx";
@@ -19,6 +24,9 @@ export default function Admin() {
   const [password, setPassword] = useState("");
   const [role, setRole] = useState("ENROLLER");
   const [createdTotp, setCreatedTotp] = useState(null);
+
+  const [keyOperatorId, setKeyOperatorId] = useState("");
+  const [keyValue, setKeyValue] = useState("");
 
   const [pendingDelete, setPendingDelete] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -85,6 +93,24 @@ export default function Admin() {
       });
       setUsername("");
       await refreshData(offset);
+    } catch (err) {
+      setError(err);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleRegisterKey(event) {
+    event.preventDefault();
+    if (degraded || !keyOperatorId) return;
+    setError(null);
+    setStatusMessage("");
+    setLoading(true);
+    try {
+      await registerOperatorKey(keyOperatorId, keyValue);
+      const target = operators.find((op) => op.id === keyOperatorId);
+      setStatusMessage(`Clé publique enregistrée pour ${target?.username ?? keyOperatorId}.`);
+      setKeyValue("");
     } catch (err) {
       setError(err);
     } finally {
@@ -199,6 +225,45 @@ export default function Admin() {
               </button>
             </div>
           )}
+        </section>
+      )}
+
+      {!degraded && (
+        <section style={{ marginTop: "1.5rem" }}>
+          <h3>Enregistrer la clé publique d&apos;un opérateur</h3>
+          <p className="muted">
+            L&apos;opérateur génère sa clé dans son navigateur (tableau de bord) et vous transmet
+            sa clé publique. Vérifiez son identité avant de l&apos;enregistrer.
+          </p>
+          <form onSubmit={handleRegisterKey}>
+            <label htmlFor="key-operator">Opérateur</label>{" "}
+            <select
+              id="key-operator"
+              value={keyOperatorId}
+              onChange={(e) => setKeyOperatorId(e.target.value)}
+              required
+            >
+              <option value="">— choisir —</option>
+              {operators
+                .filter((op) => op.role !== "AUDITOR")
+                .map((op) => (
+                  <option key={op.id} value={op.id}>
+                    {op.username} ({op.role})
+                  </option>
+                ))}
+            </select>{" "}
+            <label htmlFor="key-value">Clé publique (base64)</label>{" "}
+            <textarea
+              id="key-value"
+              rows={3}
+              required
+              value={keyValue}
+              onChange={(e) => setKeyValue(e.target.value)}
+            />{" "}
+            <button type="submit" disabled={loading}>
+              Enregistrer la clé
+            </button>
+          </form>
         </section>
       )}
 

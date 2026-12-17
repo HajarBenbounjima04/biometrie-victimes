@@ -78,3 +78,28 @@ describe("KeyActivation flow", () => {
     expect(saveSpy).not.toHaveBeenCalled();
   });
 });
+
+describe("KeyActivation without self-registration (IDENTIFIER)", () => {
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    clear();
+  });
+
+  it("keeps the private key local, never calls the API, and shows the public key", async () => {
+    const fakePair = { privateKey: {}, publicKey: {} };
+    vi.spyOn(idb, "loadKeyPair").mockResolvedValue(null);
+    const saveSpy = vi.spyOn(idb, "saveKeyPair").mockResolvedValue();
+    vi.spyOn(keys, "generateOperatorKeyPair").mockResolvedValue(fakePair);
+    vi.spyOn(keys, "exportPublicKeySpkiB64").mockResolvedValue("PUBKEY_B64");
+    const fetchMock = vi.fn();
+    vi.stubGlobal("fetch", fetchMock);
+
+    render(<KeyActivation operatorId="op-9" selfRegister={false} />);
+    fireEvent.click(screen.getByRole("button", { name: /Activer ma clé/i }));
+
+    const box = await screen.findByLabelText(/Clé publique à transmettre/i);
+    expect(box).toHaveValue("PUBKEY_B64");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(saveSpy).toHaveBeenCalledWith("op-9", fakePair);
+  });
+});
