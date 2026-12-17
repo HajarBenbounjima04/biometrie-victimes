@@ -22,7 +22,8 @@ describe("Verify page (T16.3)", () => {
         decision_id: "dec-1",
         mode: "multimodal",
         zone: "ACCEPT",
-        scores: { face: 0.92, fingerprint: 0.88 },
+        face_score: 0.92,
+        finger_score: 0.88,
         fused_score: 0.9,
       })
       .mockResolvedValueOnce({ status: "validated" });

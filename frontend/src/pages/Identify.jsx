@@ -117,7 +117,8 @@ export default function Identify() {
                 )}
               </div>
               <p>
-                Score fusionné : <strong>{cand.fused_score}</strong>
+                Score visage : {cand.face_score ?? "—"} · Score empreinte :{" "}
+                {cand.finger_score ?? "—"} · Score fusionné : <strong>{cand.fused_score}</strong>
               </p>
             </li>
           ))}

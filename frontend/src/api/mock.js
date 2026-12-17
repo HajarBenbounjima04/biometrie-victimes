@@ -147,7 +147,8 @@ export async function mockFetch(path, options = {}) {
       zone: "ACCEPT",
       fused_score: 0.89,
       thresholds_version: "mock-v1",
-      scores: { face: 0.91, fingerprint: 0.87 },
+      face_score: 0.91,
+      finger_score: 0.87,
     });
   }
 
