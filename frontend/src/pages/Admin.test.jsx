@@ -91,4 +91,32 @@ describe("Admin page (T16.5 & T16.7)", () => {
     });
     expect(screen.queryByRole("button", { name: /Créer l'opérateur/i })).not.toBeInTheDocument();
   });
+
+  it("lets the admin register a public key for an operator (not for auditors)", async () => {
+    const requestSpy = vi.spyOn(client, "request").mockImplementation(async (path) => {
+      if (path.startsWith("/operators/op-idf/pubkey")) return { status: "success" };
+      if (path.startsWith("/operators")) {
+        return [
+          { id: "op-idf", username: "identifier1", role: "IDENTIFIER", status: "ACTIVE" },
+          { id: "op-aud", username: "auditor1", role: "AUDITOR", status: "ACTIVE" },
+        ];
+      }
+      return { items: [], total: 0 };
+    });
+
+    render(<Admin />);
+    await screen.findByRole("option", { name: /identifier1/i });
+    expect(screen.queryByRole("option", { name: /auditor1/i })).not.toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/^Opérateur$/i), { target: { value: "op-idf" } });
+    fireEvent.change(screen.getByLabelText(/Clé publique \(base64\)/i), {
+      target: { value: "  MFkwEw==  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Enregistrer la clé/i }));
+
+    await screen.findByText(/Clé publique enregistrée pour identifier1/i);
+    const call = requestSpy.mock.calls.find(([p]) => p === "/operators/op-idf/pubkey");
+    expect(call[1].method).toBe("POST");
+    expect(call[1].body).toEqual({ pubkey_spki_b64: "MFkwEw==" });
+  });
 });

@@ -67,3 +67,13 @@ Les résultats (FAR, FRR, EER, ROC/DET, CMC) vont dans `eval/results/` et doiven
 | 401/403 sur une écriture | clé de signature non activée ou session à renouveler |
 | `error parsing value for field "allowed_origins"` | `ALLOWED_ORIGINS` doit être du JSON |
 | `FP_LOW_CONTRAST` sur une empreinte | image trop peu contrastée (limite connue du module empreintes) |
+
+## Clé de signature de l'IDENTIFIER (flux en deux temps)
+
+L'IDENTIFIER n'a pas le droit d'enregistrer sa propre clé (matrice des droits, PROJECT_CONTEXT §7). Le flux est :
+
+1. **IDENTIFIER** : tableau de bord, **Activer ma clé**. La clé privée reste dans le navigateur (non exportable) ; la **clé publique** s'affiche. La copier.
+2. **ADMIN** : page **Administration**, section « Enregistrer la clé publique d'un opérateur » : choisir l'opérateur, coller la clé, **Enregistrer la clé**.
+3. **IDENTIFIER**, même navigateur : Vérification 1:1 et Identification 1:N fonctionnent.
+
+L'AUDITOR ne signe aucune écriture : il n'a pas de clé.

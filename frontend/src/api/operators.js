@@ -22,3 +22,11 @@ export async function updateOperatorStatus(operatorId, status) {
     body: { status: status.toLowerCase() },
   });
 }
+
+/** L'ADMIN enregistre la clé publique (SPKI base64) d'un opérateur. */
+export async function registerOperatorKey(operatorId, pubkeySpkiB64) {
+  return request(`/operators/${encodeURIComponent(operatorId)}/pubkey`, {
+    method: "POST",
+    body: { pubkey_spki_b64: pubkeySpkiB64.trim() },
+  });
+}
