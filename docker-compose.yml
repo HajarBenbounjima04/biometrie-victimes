@@ -38,6 +38,7 @@ services:
     volumes:
       - ./proxy/Caddyfile:/etc/caddy/Caddyfile
       - ./certs:/etc/caddy/certs:ro
+      - ./frontend/dist:/srv/frontend:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

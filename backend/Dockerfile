@@ -14,6 +14,7 @@ WORKDIR /app
 
 # Copie des dépendances et installation
 COPY requirements.txt .
+COPY config/ ./config/  
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Copie du code
