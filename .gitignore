@@ -46,6 +46,8 @@ kek*
 data/
 eval/data/
 eval/cache/
+eval/subjects.csv
+eval/results/scores_*.csv
 *.onnx
 
 # Tests et couverture

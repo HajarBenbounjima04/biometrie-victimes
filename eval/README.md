@@ -14,19 +14,30 @@ python -m venv .venv
 python -m pip install -r eval\requirements-eval.txt
 ```
 
-Définir le chemin local des données sans les ajouter au dépôt :
+Définir le chemin local des données sans les ajouter au dépôt. Créer un
+fichier `.env` local (ignoré par Git) à partir de `.env.example` :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+`.env.example` contient déjà `DATA_DIR=./datasets`. Lorsque `DATA_DIR` provient
+de l'environnement ou du fichier `.env`, un chemin relatif est résolu par
+rapport à la racine du projet, même si la commande est lancée depuis un autre
+répertoire ; un chemin absolu reste inchangé. La variable d'environnement
+`DATA_DIR` est prioritaire sur la valeur du fichier `.env`.
+Il est aussi possible de définir directement la variable sans créer `.env` :
 
 ```powershell
 $env:DATA_DIR = "B:\chemin\vers\datasets"
 ```
 
-La variable peut aussi être définie dans le fichier `.env` à la racine.
-
 ## Dossiers
 
 - `cache/` : gabarits et embeddings dérivés, ignoré par Git
 - `results/` : sorties d'évaluation; seules les sorties agrégées non identifiantes
-  peuvent être proposées au versionnement après revue
+  peuvent être proposées au versionnement après revue. Les fichiers de scores
+  bruts `scores_*.csv` sont explicitement ignorés par Git.
 - `data/` : données brutes ou locales éventuelles, ignorée par Git
 
 Le cache contient des gabarits biométriques dérivés et doit donc rester local,
@@ -39,11 +50,37 @@ ajoutés au dépôt.
 
 ## Manifeste du jeu de données
 
-`dataset.py` lit `subjects.csv`, au format
-`subject_id,split,face_paths,finger_paths`. Les chemins multiples sont séparés
-par `;` et sont résolus relativement à `DATA_DIR`. Chaque sujet doit avoir au
-moins deux images par modalité. Un sujet présent à la fois dans `dev` et `test`
-bloque le chargement afin d'éviter une fuite entre les splits.
+Le dépôt versionne uniquement le modèle documentaire
+`eval/subjects.example.csv`, au format
+`subject_id,split,face_paths,finger_paths`. Ses chemins sont fictifs et ne
+correspondent à aucune image réellement disponible ; ses identifiants et
+chemins ne désignent aucune personne. Les chemins multiples sont séparés par
+`;`.
+
+Le manifeste réel `eval/subjects.csv` reste **local et ignoré par Git** : les
+noms de dossiers LFW qu'il référence permettent d'identifier les personnes du
+jeu source et ne doivent pas être versionnés. Pour un premier clone, générer le
+manifeste local à partir du jeu de données configuré via `DATA_DIR` :
+
+```powershell
+python -m eval.prepare_dataset --data-dir ./datasets
+```
+
+L'option explicite `--data-dir` suit la convention CLI : un chemin relatif y
+est résolu par rapport au répertoire courant. Lancer la commande depuis la
+racine avec `./datasets`, ou fournir un chemin absolu depuis un autre
+répertoire.
+
+`prepare_dataset.py` écrit `eval/subjects.csv` de façon déterministe avec
+`SEED=42`, sans copier d'image, et valide les chemins, les échantillons et la
+séparation `dev`/`test`. Le retrait de `eval/subjects.csv` du suivi Git ne
+supprime ni le fichier local ni les noms déjà présents dans l'historique des
+commits antérieurs.
+
+`dataset.py` lit `eval/subjects.csv`. Les chemins relatifs sont résolus
+relativement à `DATA_DIR`. Chaque sujet doit avoir au moins deux images par
+modalité. Un sujet présent à la fois dans `dev` et `test` bloque le chargement
+afin d'éviter une fuite entre les splits.
 
 ## Calcul des scores par paires
 

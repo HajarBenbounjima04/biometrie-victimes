@@ -16,11 +16,28 @@ sur un jeu autorisé et validé.
 
 ## Jeu de données et séparation des splits
 
-Le manifeste `eval/subjects.csv` décrit les sujets pseudonymisés, leur split
-(`dev` ou `test`) et les chemins relatifs des images visage et empreinte. Les
-chemins sont résolus sous `DATA_DIR`, défini dans l'environnement ou dans le
-fichier `.env` à la racine. Le manifeste ne doit contenir ni identité réelle ni
-chemin local absolu. Les images restent hors du dépôt.
+Le dépôt ne versionne que le modèle documentaire `eval/subjects.example.csv` :
+ses identifiants et chemins sont fictifs, sans identité ni image réelle. Le
+manifeste réel `eval/subjects.csv` est **local et ignoré par Git**. Il décrit
+les sujets pseudonymisés, leur split (`dev` ou `test`) et les chemins relatifs
+des images visage et empreinte. Ces chemins LFW traversent des dossiers portant
+les noms des personnes du jeu source ; c'est pourquoi le manifeste réel ne doit
+jamais être versionné. Le retrait du manifeste du suivi Git ne l'efface pas des
+commits déjà présents dans l'historique.
+
+Le manifeste réel peut être généré localement sans copier d'image avec :
+
+```powershell
+python -m eval.prepare_dataset --data-dir ./datasets
+```
+
+Les chemins sont résolus sous `DATA_DIR`, défini dans l'environnement ou dans
+le fichier `.env` à la racine (à créer localement à partir de `.env.example`,
+qui contient `DATA_DIR=./datasets`). Un `DATA_DIR` relatif issu de
+l'environnement ou de `.env` est résolu par rapport à la racine du projet ; un
+chemin absolu reste inchangé. La variable d'environnement est prioritaire sur
+`.env`. L'option CLI explicite `--data-dir` suit la convention du répertoire
+courant. Les images restent hors du dépôt.
 
 La séparation `dev`/`test` se fait par identité : un même sujet ne doit jamais
 apparaître dans les deux splits. Les décisions de réglage et de calibration
@@ -135,9 +152,13 @@ partir des données qui lui sont fournies.
 
 - Les images, gabarits, embeddings et contenus de `eval/cache/` restent locaux
   et ne sont jamais ajoutés à Git.
-- Les fichiers `scores_*.csv` contiennent des scores biométriques dérivés et des
-  pseudonymes; ne pas les versionner, même si les identifiants ne sont pas
-  directement nominatifs.
+- Le manifeste réel `eval/subjects.csv` est local et ignoré par Git : ses
+  chemins LFW révèlent les identités du jeu source. Seul le modèle fictif
+  `eval/subjects.example.csv` est versionné. Retirer le manifeste du suivi Git
+  ne purge pas les noms déjà présents dans l'historique antérieur.
+- Les fichiers `eval/results/scores_*.csv` contiennent des scores biométriques
+  dérivés et des pseudonymes; ils sont ignorés par Git et ne doivent pas être
+  versionnés, même si les identifiants ne sont pas directement nominatifs.
 - Ne pas versionner de chemins locaux, de correspondances entre pseudonymes et
   identités, ni de données réelles. Avant tout commit, examiner les fichiers
   préparés avec `git diff --staged` et `git diff --staged --name-only`.

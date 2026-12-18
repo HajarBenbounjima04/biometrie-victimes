@@ -17,28 +17,37 @@ from pathlib import Path
 
 from PIL import Image, UnidentifiedImageError
 
+try:
+    from eval.config import (
+        PROJECT_ROOT,
+        read_data_dir_from_env_file,
+        resolve_data_dir_path,
+    )
+except ImportError:
+    from config import (  # type: ignore[no-redef]
+        PROJECT_ROOT,
+        read_data_dir_from_env_file,
+        resolve_data_dir_path,
+    )
+
 FACE_EXTS = {".jpg", ".jpeg", ".png"}
 FINGER_EXTS = {".tif", ".tiff", ".bmp", ".png"}
 FVC_NAME_RE = re.compile(r"^(?P<finger_id>\d+)_(?P<sample>\d+)$")
 
 
 def resolve_data_dir(explicit: Path | None = None, env_file: Path | None = None) -> Path:
-    """Résout le chemin DATA_DIR depuis l'argument CLI, l'environnement ou .env."""
+    """Résout le chemin DATA_DIR depuis l'argument CLI, l'environnement ou .env.
+
+    Un ``--data-dir`` explicite relatif suit la convention CLI du répertoire
+    courant ; un ``DATA_DIR`` issu de l'environnement ou de ``.env`` est résolu
+    relativement à ``PROJECT_ROOT``.
+    """
     if explicit is not None:
         return explicit.expanduser().resolve()
 
     raw = os.environ.get("DATA_DIR", "").strip()
     if not raw:
-        candidate_env = env_file or (Path(__file__).resolve().parents[1] / ".env")
-        if candidate_env.is_file():
-            for line in candidate_env.read_text(encoding="utf-8").splitlines():
-                stripped = line.strip()
-                if not stripped or stripped.startswith("#") or "=" not in stripped:
-                    continue
-                key, value = stripped.split("=", 1)
-                if key.strip() == "DATA_DIR":
-                    raw = value.strip().strip('"').strip("'")
-                    break
+        raw = read_data_dir_from_env_file(env_file)
 
     if not raw:
         raise SystemExit(
@@ -46,7 +55,8 @@ def resolve_data_dir(explicit: Path | None = None, env_file: Path | None = None)
             "dans .env ou passez --data-dir."
         )
 
-    data_dir = Path(raw).expanduser().resolve()
+    data_dir = resolve_data_dir_path(raw, project_root=PROJECT_ROOT)
+    assert data_dir is not None
     if not data_dir.is_dir():
         raise SystemExit(f"DATA_DIR n'est pas un dossier valide : {data_dir}")
     return data_dir

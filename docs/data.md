@@ -44,8 +44,8 @@ Le prototype utilise deux jeux de données publics distincts stockés **exclusiv
 ### 1.3 Règles strictes de gestion des données (`DATA_DIR`)
 
 1. **Aucune donnée dans Git :** `.gitignore` exclut les images et archives ; `git diff --staged` doit être vérifié avant chaque commit.
-2. **Chemin local uniquement :** le chemin racine est configuré dans `.env` via `DATA_DIR` (jamais codé en dur dans les scripts).
-3. **Traçabilité sans données personnelles :** `eval/subjects.csv` ne contient que des identifiants chimériques, le split (`dev`/`test`) et des chemins relatifs à `DATA_DIR`.
+2. **Chemin local uniquement :** le chemin racine est configuré localement dans `.env` via `DATA_DIR` (créé à partir de `.env.example`, jamais versionné) ou par variable d'environnement, jamais codé en dur dans les scripts. Un `DATA_DIR` relatif est résolu par rapport à la racine du projet ; la variable d'environnement est prioritaire sur `.env`.
+3. **Manifeste local sans versionnement des identités :** seul le modèle fictif `eval/subjects.example.csv` est versionné. Le manifeste réel `eval/subjects.csv` est local et ignoré par Git, car ses chemins relatifs LFW peuvent révéler les identités du jeu source ; il est généré avec `python -m eval.prepare_dataset`. Le retrait du suivi Git ne supprime pas les noms déjà présents dans l'historique des commits antérieurs. Les fichiers de scores bruts `eval/results/scores_*.csv` sont également ignorés.
 
 ---
 

@@ -21,12 +21,13 @@ CACHE_DIR.mkdir(parents=True, exist_ok=True)
 RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
 
-def _read_data_dir_from_env_file() -> str:
-    env_file = PROJECT_ROOT / ".env"
-    if not env_file.is_file():
+def read_data_dir_from_env_file(env_file: Path | None = None) -> str:
+    """Lit DATA_DIR dans le fichier .env indiqué (par défaut à la racine)."""
+    candidate_env = env_file or (PROJECT_ROOT / ".env")
+    if not candidate_env.is_file():
         return ""
 
-    for line in env_file.read_text(encoding="utf-8").splitlines():
+    for line in candidate_env.read_text(encoding="utf-8").splitlines():
         stripped = line.strip()
         if not stripped or stripped.startswith("#") or "=" not in stripped:
             continue
@@ -36,5 +37,33 @@ def _read_data_dir_from_env_file() -> str:
     return ""
 
 
-raw_data_dir = os.environ.get("DATA_DIR", "").strip() or _read_data_dir_from_env_file()
-DATA_DIR = Path(raw_data_dir).expanduser().resolve() if raw_data_dir else None
+def resolve_data_dir_path(
+    raw_data_dir: str | None,
+    project_root: Path = PROJECT_ROOT,
+) -> Path | None:
+    """Résout DATA_DIR : un chemin relatif part de la racine du projet."""
+    if raw_data_dir is None:
+        return None
+    raw = raw_data_dir.strip()
+    if not raw:
+        return None
+    path = Path(raw).expanduser()
+    if not path.is_absolute():
+        path = project_root / path
+    return path.resolve()
+
+
+def resolve_configured_data_dir(
+    env_file: Path | None = None,
+    environ: dict[str, str] | None = None,
+    project_root: Path = PROJECT_ROOT,
+) -> Path | None:
+    """Résout DATA_DIR avec priorité à l'environnement puis au fichier .env."""
+    environment = os.environ if environ is None else environ
+    raw_data_dir = environment.get("DATA_DIR", "").strip() or read_data_dir_from_env_file(
+        env_file or (project_root / ".env")
+    )
+    return resolve_data_dir_path(raw_data_dir, project_root=project_root)
+
+
+DATA_DIR = resolve_configured_data_dir()
