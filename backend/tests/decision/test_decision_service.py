@@ -1,7 +1,10 @@
 import importlib
+import json
 
 import pytest
 
+from app.biometrics.fusion import FusionConfig
+from app.biometrics.fusion.normalize import MinMaxNormalizer
 from app.decision import (
     CandidateScores,
     DecisionResult,
@@ -13,6 +16,56 @@ from app.decision import (
 )
 
 service_module = importlib.import_module("app.decision.service")
+thresholds_module = importlib.import_module("app.decision.thresholds")
+fusion_module = importlib.import_module("app.biometrics.fusion.fuse")
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_fusion_config(monkeypatch, tmp_path):
+    """Isole les scores synthétiques des bornes calibrées sur le jeu dev."""
+    config = FusionConfig.model_validate(
+        {
+            "weights": {"face": 0.5, "fingerprint": 0.5},
+            "face_min": -1.0,
+            "face_max": 1.0,
+            "fp_min": 0.0,
+            "fp_max": 1.0,
+            "version": "test-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(fusion_module, "_CONFIG", config)
+    monkeypatch.setattr(
+        fusion_module,
+        "_FACE_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": -1.0, "max": 1.0}),
+    )
+    monkeypatch.setattr(
+        fusion_module,
+        "_FINGERPRINT_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
+
+    thresholds_path = tmp_path / "thresholds.json"
+    thresholds_path.write_text(
+        json.dumps(
+            {
+                "t_low": 0.4,
+                "t_high": 0.75,
+                "delta": 0.05,
+                "single_modality_bump": 0.1,
+                "version": "provisional-v1",
+                "provisional": True,
+            }
+        ),
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(
+        thresholds_module,
+        "DEFAULT_THRESHOLDS_PATH",
+        thresholds_path,
+    )
+    monkeypatch.setattr(service_module, "_THRESHOLDS", None)
 
 
 @pytest.mark.parametrize(

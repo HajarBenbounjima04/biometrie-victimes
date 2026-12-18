@@ -6,7 +6,7 @@ import json
 import math
 from datetime import date as Date
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
@@ -49,6 +49,35 @@ class FusionTuningMetadata(BaseModel):
     date: Date
     seed: int = Field(ge=0)
     dev_size: int = Field(gt=0)
+    dev_samples: int = Field(gt=0)
+    genuine_pairs: int = Field(gt=0)
+    impostor_pairs: int = Field(gt=0)
+    total_pairs: int = Field(gt=0)
+    split: Literal["dev"]
+    dev_only: bool
+    low_sample_size: bool
+    production_ready: bool
+    limitations: str
+
+    @field_validator("limitations")
+    @classmethod
+    def validate_limitations(cls, value: str) -> str:
+        limitations = value.strip()
+        if not limitations:
+            raise ValueError("tuning limitations must not be empty")
+        return limitations
+
+    @model_validator(mode="after")
+    def validate_tuning_metadata(self) -> FusionTuningMetadata:
+        if self.split != "dev" or not self.dev_only:
+            raise ValueError("fusion tuning metadata must be dev-only")
+        if self.production_ready:
+            raise ValueError("dev-tuned fusion configuration must not be production-ready")
+        if self.total_pairs != self.genuine_pairs + self.impostor_pairs:
+            raise ValueError("total_pairs must equal genuine_pairs + impostor_pairs")
+        if self.dev_size != self.total_pairs:
+            raise ValueError("dev_size must equal total_pairs")
+        return self
 
 
 class FusionConfig(BaseModel):

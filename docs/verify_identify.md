@@ -33,7 +33,7 @@ chaque candidat séparément ; valider l'un ne modifie pas les autres.
 `404` sujet inconnu ou révoqué ; `409` décision déjà validée ou altérée ; `403` rôle insuffisant.
 
 ## Limites
-- Les seuils (`config/thresholds.json`) sont provisoires, à calibrer sur le jeu de développement.
+- Les seuils (`config/thresholds.json`) sont calibrés sur le faible jeu `dev`; les cibles effectives et la marge `delta` provisoire sont documentées dans `eval/results/threshold_calibration.json`. Ils ne sont pas validés pour la production et restent à geler en T21.1.
 - Le 1:N compare la sonde à tous les gabarits actifs (balayage linéaire) : expérimental, adapté à une petite galerie.
 - Le journal passe par `audit_port.record`, à brancher sur T11.
 

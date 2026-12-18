@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import hashlib
 import itertools
+import json
 import math
 import os
 import random
@@ -13,6 +14,8 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
+
+from backend.app.biometrics.errors import AcquisitionError
 
 try:
     from eval.config import CACHE_DIR, MAX_IMPOSTOR_PAIRS, RESULTS_DIR, SEED
@@ -94,6 +97,65 @@ def _cached_template(
     return template
 
 
+def _extract_or_record_error(
+    image_path: Path,
+    modality: str,
+    service: TemplateService,
+    cache_dir: Path,
+    errors_by_modality: dict[str, dict[str, int]],
+) -> tuple[bool, object | None]:
+    """Extrait un gabarit ou compte uniquement les AcquisitionError par code."""
+    try:
+        template = _cached_template(image_path, modality, service, cache_dir)
+    except AcquisitionError as exc:
+        code = str(exc.code)
+        counts = errors_by_modality.setdefault(modality, {})
+        counts[code] = counts.get(code, 0) + 1
+        return False, None
+    return True, template
+
+
+def _write_exclusions_report(
+    path: Path,
+    *,
+    split: str,
+    eligible_samples: int,
+    excluded_samples: int,
+    errors_by_modality: dict[str, dict[str, int]],
+) -> None:
+    """Écrit un rapport JSON agrégé, sans chemin, identité ni donnée dérivée."""
+    sorted_errors = {
+        modality: {code: counts[code] for code in sorted(counts)}
+        for modality, counts in sorted(errors_by_modality.items())
+    }
+    report = {
+        "split": split,
+        "eligible_samples": eligible_samples,
+        "excluded_samples": excluded_samples,
+        "errors_by_modality": sorted_errors,
+    }
+    content = json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path: Path | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            encoding="utf-8",
+            newline="",
+            prefix=f".{path.name}-",
+            suffix=".tmp",
+            dir=path.parent,
+            delete=False,
+        ) as temporary_file:
+            temporary_path = Path(temporary_file.name)
+            temporary_file.write(content)
+        os.replace(temporary_path, path)
+        temporary_path = None
+    finally:
+        if temporary_path is not None and temporary_path.exists():
+            temporary_path.unlink()
+
+
 def _impostor_pairs(samples: list[SampleRef], limit: int, seed: int) -> list[Pair]:
     rng = random.Random(seed)
     reservoir: list[Pair] = []
@@ -160,8 +222,11 @@ def compute_scores(
         fingerprint_service = fingerprint_service or loaded_fingerprint_service
 
     subjects = sorted(dataset[split], key=lambda subject: subject.subject_id)
-    templates: dict[str, dict[str, list[object]]] = {}
+    results_dir = Path(results_dir)
+    templates: dict[str, dict[str, dict[int, object]]] = {}
     samples: list[SampleRef] = []
+    errors_by_modality: dict[str, dict[str, int]] = {"face": {}, "fingerprint": {}}
+    excluded_samples = 0
 
     for subject in subjects:
         if len(subject.face_paths) != len(subject.finger_paths):
@@ -170,28 +235,49 @@ def compute_scores(
                 f"(visages={len(subject.face_paths)}, empreintes={len(subject.finger_paths)}); "
                 "les échantillons des deux modalités doivent être appariés par index."
             )
-        templates[subject.subject_id] = {"face": [], "fingerprint": []}
+        templates[subject.subject_id] = {"face": {}, "fingerprint": {}}
         for index, (face_path, fingerprint_path) in enumerate(
             zip(subject.face_paths, subject.finger_paths, strict=True)
         ):
-            templates[subject.subject_id]["face"].append(
-                _cached_template(Path(face_path), "face", face_service, Path(cache_dir))
+            face_ok, face_template = _extract_or_record_error(
+                Path(face_path),
+                "face",
+                face_service,
+                Path(cache_dir),
+                errors_by_modality,
             )
-            templates[subject.subject_id]["fingerprint"].append(
-                _cached_template(
-                    Path(fingerprint_path),
-                    "fingerprint",
-                    fingerprint_service,
-                    Path(cache_dir),
-                )
+            fingerprint_ok, fingerprint_template = _extract_or_record_error(
+                Path(fingerprint_path),
+                "fingerprint",
+                fingerprint_service,
+                Path(cache_dir),
+                errors_by_modality,
             )
+            if not (face_ok and fingerprint_ok):
+                excluded_samples += 1
+                continue
+            templates[subject.subject_id]["face"][index] = face_template
+            templates[subject.subject_id]["fingerprint"][index] = fingerprint_template
             samples.append(SampleRef(subject.subject_id, index))
+
+    _write_exclusions_report(
+        results_dir / f"exclusions_{split}.json",
+        split=split,
+        eligible_samples=len(samples),
+        excluded_samples=excluded_samples,
+        errors_by_modality=errors_by_modality,
+    )
+    if not samples:
+        raise ValueError(
+            f"Aucun échantillon valide dans le split '{split}' après exclusion "
+            "des erreurs d'acquisition biométrique."
+        )
 
     genuine_pairs: list[Pair] = []
     for subject in subjects:
         subject_samples = [
             SampleRef(subject.subject_id, index)
-            for index in range(len(subject.face_paths))
+            for index in sorted(templates[subject.subject_id]["face"])
         ]
         genuine_pairs.extend(itertools.combinations(subject_samples, 2))
     impostor_pairs = _impostor_pairs(samples, max_impostor_pairs, seed)
@@ -223,7 +309,6 @@ def compute_scores(
                 }
             )
 
-    results_dir = Path(results_dir)
     results_dir.mkdir(parents=True, exist_ok=True)
     output_path = results_dir / f"scores_{split}.csv"
     temporary_path: Path | None = None

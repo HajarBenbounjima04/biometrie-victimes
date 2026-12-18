@@ -21,11 +21,18 @@ def _config_data():
 def test_load_fusion_config_from_default_path():
     config = load_fusion_config()
 
-    assert config.weights.face == 0.5
-    assert config.weights.fingerprint == 0.5
-    assert config.face_min == -1.0
-    assert config.fp_min == 0.0
-    assert config.provisional is True
+    assert 0.0 <= config.weights.face <= 1.0
+    assert 0.0 <= config.weights.fingerprint <= 1.0
+    assert config.weights.face + config.weights.fingerprint == pytest.approx(1.0)
+    assert config.face_min < config.face_max
+    assert config.fp_min < config.fp_max
+    assert config.provisional is False
+    assert config.tuning is not None
+    assert config.tuning.split == "dev"
+    assert config.tuning.dev_only is True
+    assert config.tuning.production_ready is False
+    assert config.tuning.low_sample_size is True
+    assert config.tuning.limitations
 
 
 def test_load_fusion_config_from_explicit_path(tmp_path):

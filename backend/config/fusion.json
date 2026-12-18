@@ -1,12 +1,26 @@
 {
   "weights": {
-    "face": 0.5,
-    "fingerprint": 0.5
+    "face": 0.65,
+    "fingerprint": 0.35
   },
-  "face_min": -1.0,
-  "face_max": 1.0,
+  "face_min": -0.12879714531549702,
+  "face_max": 0.780049906986455,
   "fp_min": 0.0,
-  "fp_max": 1.0,
-  "version": "provisional-v1",
-  "provisional": true
+  "fp_max": 0.05,
+  "version": "dev-tuned-2026-12-18",
+  "provisional": false,
+  "tuning": {
+    "date": "2026-12-18",
+    "seed": 42,
+    "dev_size": 78,
+    "dev_samples": 13,
+    "genuine_pairs": 11,
+    "impostor_pairs": 67,
+    "total_pairs": 78,
+    "split": "dev",
+    "dev_only": true,
+    "low_sample_size": true,
+    "production_ready": false,
+    "limitations": "Limites : faible effectif (13 échantillons DEV, 78 paires : 11 genuines, 67 imposteurs). Résultat exploratoire, poids non statistiquement robustes, non validés pour la production et non gelés (gel prévu en T21.1)."
+  }
 }

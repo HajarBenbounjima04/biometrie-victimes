@@ -1,0 +1,14 @@
+{
+  "eligible_samples": 13,
+  "errors_by_modality": {
+    "face": {
+      "FACE_BLURRY": 9,
+      "FACE_MULTIPLE": 23
+    },
+    "fingerprint": {
+      "FP_LOW_CONTRAST": 102
+    }
+  },
+  "excluded_samples": 107,
+  "split": "dev"
+}

@@ -86,7 +86,7 @@ def test_plots_include_all_modalities_and_save_png_at_150_dpi(
     assert roc["legend"] == [
         "Visage",
         "Empreinte",
-        "Fusion (configuration provisoire)",
+        "Fusion",
     ]
     assert roc["lines"] == 3
 

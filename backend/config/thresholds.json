@@ -1,8 +1,8 @@
 {
-  "t_low": 0.4,
-  "t_high": 0.75,
+  "t_low": 0.43517487228837165,
+  "t_high": 0.4351748722883717,
   "delta": 0.05,
   "single_modality_bump": 0.1,
-  "version": "provisional-v1",
-  "provisional": true
+  "version": "dev-calibrated-2026-12-18",
+  "provisional": false
 }

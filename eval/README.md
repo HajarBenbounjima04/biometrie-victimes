@@ -114,20 +114,33 @@ python -m eval.calibrate_thresholds --split dev
 
 Le calibrateur refuse les autres splits, vérifie le contenu de
 `scores_dev.csv`, respecte la convention `score >= seuil`, puis met à jour
-`backend/config/thresholds.json`. Les métadonnées (date, graine, cibles
-demandées/effectives, tailles des classes et taux mesurés) sont écrites dans
-`eval/results/threshold_calibration.json`, afin de préserver le schéma strict
-chargé par T14. Si le nombre de paires imposteurs ne permet pas la résolution
-de `FAR_TARGET`, la cible effective est augmentée à au moins `1 / N_impostors`
-et cette adaptation est consignée; elle ne signifie pas que la cible initiale
-a été respectée.
-Le nom canonique évite une sélection accidentelle de `scores_test.csv`, mais ne
-prouve pas la provenance du contenu : le format T18.3 actuel n’embarque pas de
-marqueur de split.
+`backend/config/thresholds.json` : `t_high` est le plus petit seuil tel que
+`FAR <= cible effective` et `t_low` le plus grand seuil strictement inférieur à
+`t_high` tel que `FRR <= cible effective`, avec
+`0 <= t_low < t_high <= 1`. Les métadonnées (date, graine, cibles
+demandées/effectives, résolutions, tailles des classes, seuils calculés, taux
+mesurés, limites) sont écrites dans `eval/results/threshold_calibration.json`,
+afin de préserver le schéma strict chargé par T14. Les seuils réels produits
+sur DEV portent `provisional: false` dans `thresholds.json`, tandis que les
+limites sont consignées dans les métadonnées séparées.
 
-La configuration reste provisoire tant que `delta` n’a pas été évalué par
-T18.8. Le calibrage porte sur les scores fusionnés à deux modalités; il ne
-certifie pas les performances des modes unimodaux. Ne lancer ce script qu’avec
+Le nombre de paires fixe la résolution empirique : une erreur vaut
+`1 / N_impostors` pour la FAR et `1 / N_genuines` pour la FRR. Avec 67 paires
+imposteurs et 11 paires genuines sur DEV, les résolutions sont respectivement
+`1/67` (environ 1,49 %) et `1/11` (environ 9,09 %). Si une cible non nulle est
+inférieure à cette résolution, elle n'est pas empiriquement estimable : la
+cible effective est augmentée au moins jusqu'à la résolution et l'adaptation
+est consignée. Cela ne signifie pas que la cible initiale a été respectée et
+aucun taux de généralisation n'est garanti. Le nom canonique évite une
+sélection accidentelle de `scores_test.csv`, mais ne prouve pas la provenance du
+contenu : le format T18.3 actuel n'embarque pas de marqueur de split.
+
+La marge `delta` reste provisoire (`delta_provisional: true`) : T18.8 ne
+calibre pas de marge d'identification et aucune valeur calibrée n'est
+disponible. La valeur existante est conservée et `single_modality_bump` n'est
+pas modifié. Le calibrage porte sur les scores fusionnés à deux modalités; il
+ne certifie pas les performances des modes unimodaux et les seuils ne sont ni
+validés pour la production ni gelés avant T21.1. Ne lancer ce script qu'avec
 des scores dev réels validés; les données biométriques ne doivent pas être
 ajoutées au dépôt.
 
@@ -184,6 +197,7 @@ chaque exécution. Le runner accepte actuellement uniquement `dev`;
 
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir
-à produire une calibration réelle à partir de scores synthétiques. À l'état
-actuel, les configurations de fusion et de seuils du dépôt restent
-provisoires; aucun résultat réel n'est revendiqué.
+à produire une calibration réelle à partir de scores synthétiques. Les
+configurations actuelles ont été produites sur DEV, avec un faible effectif et
+des limites statistiques documentées; elles ne sont pas prêtes pour la
+production et restent à geler en T21.1.

@@ -1,5 +1,6 @@
 """T15 : /verify, /identify et /decisions/{id}/validate (faux moteur visage, faux appariement empreinte)."""
 
+import importlib
 import json
 
 import numpy as np
@@ -13,6 +14,8 @@ from app.biometrics.face.embedding import FaceDescriptor
 from app.biometrics.face.quality import QualityReport
 from app.biometrics.face.template import make_template
 from app.biometrics.fingerprint.template import TEMPLATE_VERSION, FingerprintTemplate
+from app.biometrics.fusion import FusionConfig
+from app.biometrics.fusion.normalize import MinMaxNormalizer
 from app.main import app
 from app.security.passwords import hash_password
 from app.security.sessions import create_access_token
@@ -21,6 +24,34 @@ from app.storage.models import Decision, Modality, Operator, OperatorStatus, Rol
 
 client = TestClient(app, raise_server_exceptions=False)
 TECH_DETAIL = "secret technical detail"
+fusion_module = importlib.import_module("app.biometrics.fusion.fuse")
+
+
+@pytest.fixture(autouse=True)
+def synthetic_fusion_config(monkeypatch):
+    """Isole les faux moteurs des bornes calibrées sur le jeu dev."""
+    config = FusionConfig.model_validate(
+        {
+            "weights": {"face": 0.5, "fingerprint": 0.5},
+            "face_min": -1.0,
+            "face_max": 1.0,
+            "fp_min": 0.0,
+            "fp_max": 1.0,
+            "version": "test-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(fusion_module, "_CONFIG", config)
+    monkeypatch.setattr(
+        fusion_module,
+        "_FACE_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": -1.0, "max": 1.0}),
+    )
+    monkeypatch.setattr(
+        fusion_module,
+        "_FINGERPRINT_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
 
 
 def _vec(seed: int) -> np.ndarray:

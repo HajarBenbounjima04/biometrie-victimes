@@ -13,8 +13,57 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[3]
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
+fusion_package = importlib.import_module("backend.app.biometrics.fusion")
+fusion_module = importlib.import_module("backend.app.biometrics.fusion.fuse")
+fusion_normalize = importlib.import_module("backend.app.biometrics.fusion.normalize")
+FusionConfig = fusion_package.FusionConfig
+MinMaxNormalizer = fusion_normalize.MinMaxNormalizer
+
 identification = importlib.import_module("eval.identification")
 evaluate_identification = identification.evaluate_identification
+thresholds_package = importlib.import_module("app.decision.thresholds")
+Thresholds = thresholds_package.Thresholds
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_fusion_config(monkeypatch):
+    config = FusionConfig.model_validate(
+        {
+            "weights": {"face": 0.5, "fingerprint": 0.5},
+            "face_min": -1.0,
+            "face_max": 1.0,
+            "fp_min": 0.0,
+            "fp_max": 1.0,
+            "version": "test-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(fusion_module, "_CONFIG", config)
+    monkeypatch.setattr(
+        fusion_module,
+        "_FACE_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": -1.0, "max": 1.0}),
+    )
+    monkeypatch.setattr(
+        fusion_module,
+        "_FINGERPRINT_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
+    synthetic_thresholds = Thresholds.model_validate(
+        {
+            "t_low": 0.4,
+            "t_high": 0.75,
+            "delta": 0.05,
+            "single_modality_bump": 0.1,
+            "version": "test-thresholds-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(
+        identification,
+        "load_thresholds",
+        lambda path=None, **kwargs: synthetic_thresholds,
+    )
 
 
 def _score_rows(

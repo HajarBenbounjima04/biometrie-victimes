@@ -5,6 +5,7 @@ sqlalchemy==2.1.9
 cryptography==51.0.1
 numpy==2.4.6
 opencv-python==5.1.0.95
+Pillow==13.0.0
 fingerprint-enhancer==0.0.14
 argon2-cffi==25.1.0
 pyotp==2.12.4

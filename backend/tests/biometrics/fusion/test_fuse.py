@@ -4,8 +4,35 @@ import math
 import pytest
 
 from app.biometrics.fusion import FusionConfig, FusionMode, fuse_scores
+from app.biometrics.fusion.normalize import MinMaxNormalizer
 
 fuse_module = importlib.import_module("app.biometrics.fusion.fuse")
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_fusion_config(monkeypatch):
+    config = FusionConfig.model_validate(
+        {
+            "weights": {"face": 0.5, "fingerprint": 0.5},
+            "face_min": -1.0,
+            "face_max": 1.0,
+            "fp_min": 0.0,
+            "fp_max": 1.0,
+            "version": "test-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(fuse_module, "_CONFIG", config)
+    monkeypatch.setattr(
+        fuse_module,
+        "_FACE_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": -1.0, "max": 1.0}),
+    )
+    monkeypatch.setattr(
+        fuse_module,
+        "_FINGERPRINT_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
 
 
 def test_fuse_scores_normalizes_and_applies_loaded_weights():
