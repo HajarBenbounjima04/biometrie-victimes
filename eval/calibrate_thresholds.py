@@ -12,6 +12,7 @@ import tempfile
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
 if str(BACKEND_DIR) not in sys.path:
@@ -45,6 +46,9 @@ class CalibrationResult:
     far_target_requested: float
     far_target_effective: float
     frr_target: float
+    frr_target_effective: float
+    delta: float
+    thresholds_version: str
     dev_size: int
     genuine_pairs: int
     impostor_pairs: int
@@ -107,11 +111,23 @@ def _read_fused_scores(
     return genuine, impostor
 
 
+def _effective_target(requested: float, resolution: float) -> float:
+    """Porte une cible non nulle à la résolution empirique si nécessaire.
+
+    Une cible nulle reste exacte ; sinon, le plus petit taux non nul
+    observable sur l'échantillon est 1 / effectif.
+    """
+    if requested <= 0.0:
+        return requested
+    return max(requested, resolution)
+
+
 def _select_t_high(
     genuine: list[float],
     impostor: list[float],
     target_far: float,
 ) -> tuple[float, float]:
+    """Plus petit seuil tel que FAR <= target_far (acceptation si score >= seuil)."""
     candidates = {0.0, 1.0}
     for score in impostor:
         candidates.add(score)
@@ -139,6 +155,7 @@ def _select_t_low(
     t_high: float,
     target_frr: float,
 ) -> tuple[float, float]:
+    """Plus grand seuil < t_high tel que FRR <= target_frr."""
     if t_high <= 0.0:
         raise ValueError("Aucun couple t_low < t_high valide n'est disponible.")
 
@@ -164,26 +181,46 @@ def _select_t_low(
     return max(feasible, key=lambda item: item[0])
 
 
-def _atomic_write(path: Path, content: str) -> None:
+def _atomic_write_bytes(path: Path, payload: bytes) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path: Path | None = None
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="",
+            mode="wb",
             prefix=f".{path.name}-",
             suffix=".tmp",
             dir=path.parent,
             delete=False,
         ) as temporary_file:
             temporary_path = Path(temporary_file.name)
-            temporary_file.write(content)
+            temporary_file.write(payload)
         os.replace(temporary_path, path)
         temporary_path = None
     finally:
         if temporary_path is not None and temporary_path.exists():
             temporary_path.unlink()
+
+
+def _write_outputs(outputs: list[tuple[Path, str]]) -> None:
+    """Écrit les sorties en restaurant les contenus précédents en cas d'échec."""
+    prepared = [(path, content.encode("utf-8")) for path, content in outputs]
+    previous = [
+        (path, path.read_bytes() if path.is_file() else None)
+        for path, _ in prepared
+    ]
+    try:
+        for path, payload in prepared:
+            _atomic_write_bytes(path, payload)
+    except Exception:
+        for path, payload in previous:
+            try:
+                if payload is None:
+                    path.unlink(missing_ok=True)
+                else:
+                    _atomic_write_bytes(path, payload)
+            except OSError:
+                pass
+        raise
 
 
 def calibrate_thresholds(
@@ -209,11 +246,13 @@ def calibrate_thresholds(
     metadata_path = Path(metadata_path)
 
     genuine, impostor = _read_fused_scores(scores_path)
-    current_thresholds = load_thresholds(thresholds_path)
     fusion_config = load_fusion_config()
+    current_thresholds = load_thresholds(thresholds_path)
 
     far_resolution = 1.0 / len(impostor)
-    effective_far = max(requested_far, far_resolution)
+    frr_resolution = 1.0 / len(genuine)
+    effective_far = _effective_target(requested_far, far_resolution)
+    effective_frr = _effective_target(target_frr, frr_resolution)
     t_high, far_at_t_high = _select_t_high(
         genuine,
         impostor,
@@ -223,17 +262,19 @@ def calibrate_thresholds(
         genuine,
         impostor,
         t_high,
-        target_frr,
+        effective_frr,
     )
 
+    dev_size = len(genuine) + len(impostor)
     tuning_date = datetime.now(UTC).date().isoformat()
+    thresholds_version = f"dev-calibrated-{tuning_date}"
     updated_thresholds = current_thresholds.model_dump(mode="json")
     updated_thresholds.update(
         {
             "t_low": t_low,
             "t_high": t_high,
-            "version": f"dev-calibrated-provisional-delta-{tuning_date}",
-            "provisional": True,
+            "version": thresholds_version,
+            "provisional": False,
         }
     )
     validated_thresholds = Thresholds.model_validate(updated_thresholds)
@@ -243,29 +284,60 @@ def calibrate_thresholds(
         indent=2,
     ) + "\n"
 
-    metadata = {
+    limitations = (
+        f"Calibrage exploratoire sur DEV uniquement ({dev_size} paires : "
+        f"{len(genuine)} genuines, {len(impostor)} imposteurs; "
+        f"résolution FAR={far_resolution:.6f}, FRR={frr_resolution:.6f}). "
+        "Les cibles effectives sont adaptées à la résolution empirique si "
+        "nécessaire et ne garantissent pas les taux de généralisation. "
+        "La marge delta reste provisoire (T18.8 ne fournit pas de marge "
+        "delta calibrée); seuils non validés pour la production et non gelés "
+        "avant T21.1."
+    )
+    metadata: dict[str, Any] = {
         "date": tuning_date,
         "seed": seed,
+        "split": "dev",
+        "dev_only": True,
+        "thresholds_version": validated_thresholds.version,
         "far_target_requested": requested_far,
         "far_target_effective": effective_far,
         "far_target_adjusted": effective_far > requested_far,
+        "far_resolution": far_resolution,
         "frr_target": target_frr,
+        "frr_target_requested": target_frr,
+        "frr_target_effective": effective_frr,
+        "frr_target_adjusted": effective_frr > target_frr,
+        "frr_resolution": frr_resolution,
+        "t_low": t_low,
+        "t_high": t_high,
         "far_at_t_high": far_at_t_high,
         "frr_at_t_low": frr_at_t_low,
-        "dev_size": len(genuine) + len(impostor),
+        "dev_size": dev_size,
         "genuine_pairs": len(genuine),
         "impostor_pairs": len(impostor),
         "fusion_version": fusion_config.version,
         "fusion_provisional": fusion_config.provisional,
         "delta": current_thresholds.delta,
         "delta_provisional": True,
+        "delta_note": (
+            "T18.8 ne fournit pas de marge delta calibrée; valeur provisoire "
+            "conservée depuis la configuration existante."
+        ),
         "single_modality_bump": current_thresholds.single_modality_bump,
-        "provisional": True,
+        "provisional": validated_thresholds.provisional,
+        "low_sample_size": True,
+        "production_ready": False,
+        "limitations": limitations,
     }
     metadata_content = json.dumps(metadata, ensure_ascii=False, indent=2) + "\n"
 
-    _atomic_write(metadata_path, metadata_content)
-    _atomic_write(thresholds_path, thresholds_content)
+    _write_outputs(
+        [
+            (metadata_path, metadata_content),
+            (thresholds_path, thresholds_content),
+        ]
+    )
 
     return CalibrationResult(
         t_low=t_low,
@@ -275,7 +347,10 @@ def calibrate_thresholds(
         far_target_requested=requested_far,
         far_target_effective=effective_far,
         frr_target=target_frr,
-        dev_size=len(genuine) + len(impostor),
+        frr_target_effective=effective_frr,
+        delta=current_thresholds.delta,
+        thresholds_version=validated_thresholds.version,
+        dev_size=dev_size,
         genuine_pairs=len(genuine),
         impostor_pairs=len(impostor),
         thresholds_path=thresholds_path,
@@ -303,7 +378,8 @@ def main() -> None:
         f"Seuils calibrés : t_low={result.t_low:.6f}, "
         f"t_high={result.t_high:.6f}, FAR={result.far_at_t_high:.6f}, "
         f"FRR={result.frr_at_t_low:.6f}, "
-        f"cible FAR effective={result.far_target_effective:.6f}"
+        f"cibles effectives FAR={result.far_target_effective:.6f}, "
+        f"FRR={result.frr_target_effective:.6f}"
     )
 
 

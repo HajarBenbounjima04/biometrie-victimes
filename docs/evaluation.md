@@ -101,17 +101,26 @@ configuration chargée.
 Les cibles `FAR_TARGET` et `FRR_TARGET` valent chacune `0.01` par défaut et
 peuvent être remplacées par des variables d'environnement. Le calibrateur
 choisit le plus petit `t_high` respectant la cible FAR effective et le plus
-grand `t_low < t_high` respectant la cible FRR. Si le nombre de paires
-imposteurs ne permet pas de résoudre la cible FAR demandée, la cible effective
-est portée au moins à `1 / nombre_de_paires_imposteurs`; cette adaptation est
-consignée et ne signifie pas que la cible initiale a été atteinte.
+grand `t_low < t_high` respectant la cible FRR effective. La convention reste
+`score >= seuil` et les seuils vérifient `0 <= t_low < t_high <= 1`. La
+résolution empirique est `1 / nombre_de_paires_imposteurs` pour la FAR et
+`1 / nombre_de_paires_genuines` pour la FRR. Si une cible non nulle est
+inférieure à cette résolution, la cible effective est portée au moins à la
+résolution correspondante; cette adaptation est consignée et ne signifie pas
+que la cible initiale a été atteinte. Avec 67 imposteurs et 11 genuines sur
+DEV, ces résolutions sont environ 1,49 % et 9,09 %; les taux observés sur un
+si petit échantillon ne garantissent pas les taux de généralisation.
 
 Le schéma de seuils T14 ne permet pas d'y ajouter les métadonnées de calibration.
 Celles-ci sont donc écrites séparément dans
-`eval/results/threshold_calibration.json`. La marge d'identification `delta`
-reste provisoire : T18.8 calcule CMC, FNIR et FPIR, mais ne calibre pas cette
-marge. En conséquence, le calibrateur conserve `provisional: true` pour les
-seuils tant que `delta` n'a pas été évaluée.
+`eval/results/threshold_calibration.json` (date, graine, cibles, résolutions,
+tailles, valeurs calculées, limites). Après calibration sur les scores DEV
+réels, `backend/config/thresholds.json` porte `provisional: false`. La marge
+d'identification `delta` reste en revanche provisoire : T18.8 calcule CMC,
+FNIR et FPIR, mais ne calibre pas cette marge; `threshold_calibration.json`
+porte `delta_provisional: true`, `low_sample_size: true` et
+`production_ready: false`, sans modifier `single_modality_bump`. Le gel des
+paramètres relève de T21.1.
 
 ## Identification 1:N
 
@@ -168,10 +177,12 @@ partir des données qui lui sont fournies.
 
 ## État des résultats
 
-Au moment de la rédaction, `scores_dev.csv`, `env.txt`, `summary.json`,
-`threshold_calibration.json` et `identification_dev.json` ne sont pas présents.
-Les configurations livrées dans `backend/config/fusion.json` et
-`backend/config/thresholds.json` portent toutes deux `provisional: true`.
-Aucune calibration réelle ni métrique expérimentale n'est donc revendiquée.
-La calibration réelle reste bloquée jusqu'à la validation du manifeste et à la
-disponibilité d'un jeu `dev` autorisé.
+Les sorties de développement ont été produites sur `dev` uniquement.
+`backend/config/fusion.json` et `backend/config/thresholds.json` portent
+`provisional: false`, avec leurs métadonnées de limites séparées. Les seuils
+ont été calibrés sur 78 paires DEV (11 genuines, 67 imposteurs); les cibles
+effectives ont été adaptées aux résolutions empiriques (environ 1,49 % pour la
+FAR et 9,09 % pour la FRR), la marge `delta` reste provisoire et ces paramètres
+ne sont ni prêts pour la production ni gelés avant T21.1. Aucune métrique sur
+le split `test` n'est revendiquée et aucune donnée `test` n'a été lue pour ces
+calibrations.

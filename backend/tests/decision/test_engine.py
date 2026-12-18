@@ -9,6 +9,7 @@ from app.biometrics.fusion import FusionMode
 from app.decision import Thresholds, Zone, decide, load_thresholds
 
 engine_module = importlib.import_module("app.decision.engine")
+thresholds_module = importlib.import_module("app.decision.thresholds")
 
 
 def _thresholds_data(**overrides):
@@ -81,11 +82,15 @@ def test_thresholds_reject_invalid_values(overrides):
         Thresholds.model_validate(_thresholds_data(**overrides))
 
 
-def test_load_thresholds_reads_provisional_default_configuration():
+def test_load_thresholds_reads_calibrated_default_configuration():
+    expected = json.loads(
+        thresholds_module.DEFAULT_THRESHOLDS_PATH.read_text(encoding="utf-8")
+    )
     thresholds = load_thresholds()
 
-    assert thresholds.version == "provisional-v1"
-    assert thresholds.provisional is True
+    assert thresholds.model_dump(mode="json") == expected
+    assert thresholds.version.startswith("dev-calibrated-")
+    assert thresholds.provisional is False
 
 
 def test_load_thresholds_accepts_an_explicit_path(tmp_path):
@@ -110,7 +115,12 @@ def test_load_thresholds_calls_audit_hook_with_loaded_version(tmp_path):
 
 
 def test_load_thresholds_without_audit_hook_succeeds():
-    assert load_thresholds().version == "provisional-v1"
+    thresholds = load_thresholds()
+    explicit = load_thresholds(thresholds_module.DEFAULT_THRESHOLDS_PATH)
+
+    assert thresholds == explicit
+    assert thresholds.version.startswith("dev-calibrated-")
+    assert thresholds.provisional is False
 
 
 @pytest.mark.parametrize(

@@ -21,6 +21,8 @@ MinMaxNormalizer = fusion_normalize.MinMaxNormalizer
 
 identification = importlib.import_module("eval.identification")
 evaluate_identification = identification.evaluate_identification
+thresholds_package = importlib.import_module("app.decision.thresholds")
+Thresholds = thresholds_package.Thresholds
 
 
 @pytest.fixture(autouse=True)
@@ -46,6 +48,21 @@ def _synthetic_fusion_config(monkeypatch):
         fusion_module,
         "_FINGERPRINT_NORMALIZER",
         MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
+    synthetic_thresholds = Thresholds.model_validate(
+        {
+            "t_low": 0.4,
+            "t_high": 0.75,
+            "delta": 0.05,
+            "single_modality_bump": 0.1,
+            "version": "test-thresholds-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(
+        identification,
+        "load_thresholds",
+        lambda path=None, **kwargs: synthetic_thresholds,
     )
 
 
