@@ -1,5 +1,9 @@
+import importlib
+
 import pytest
 
+from app.biometrics.fusion import FusionConfig
+from app.biometrics.fusion.normalize import MinMaxNormalizer
 from app.decision import (
     CandidateScores,
     RankedCandidate,
@@ -7,6 +11,35 @@ from app.decision import (
     Zone,
     rank_candidates,
 )
+
+fusion_module = importlib.import_module("app.biometrics.fusion.fuse")
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_fusion_config(monkeypatch):
+    """Isole les scores synthétiques des bornes calibrées sur le jeu dev."""
+    config = FusionConfig.model_validate(
+        {
+            "weights": {"face": 0.5, "fingerprint": 0.5},
+            "face_min": -1.0,
+            "face_max": 1.0,
+            "fp_min": 0.0,
+            "fp_max": 1.0,
+            "version": "test-v1",
+            "provisional": True,
+        }
+    )
+    monkeypatch.setattr(fusion_module, "_CONFIG", config)
+    monkeypatch.setattr(
+        fusion_module,
+        "_FACE_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": -1.0, "max": 1.0}),
+    )
+    monkeypatch.setattr(
+        fusion_module,
+        "_FINGERPRINT_NORMALIZER",
+        MinMaxNormalizer.from_dict({"min": 0.0, "max": 1.0}),
+    )
 
 
 def _thresholds(**overrides):
