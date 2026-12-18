@@ -10,8 +10,8 @@ EVAL_DIR = Path(__file__).resolve().parent
 if str(EVAL_DIR) not in sys.path:
     sys.path.insert(0, str(EVAL_DIR))
 
-import config as eval_config  # noqa: E402
-import inspect_datasets as eval_inspect  # noqa: E402
+import config as eval_config
+import inspect_datasets as eval_inspect
 
 
 def test_paths_are_inside_eval_directory() -> None:
