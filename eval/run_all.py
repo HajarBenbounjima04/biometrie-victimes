@@ -37,6 +37,7 @@ StageRunner = Callable[[Sequence[str], Path], None]
 class RunAllResult:
     split: str
     seed: int
+    frozen: bool
     csv_sha256: dict[str, str]
     env_path: Path
     summary_path: Path
@@ -46,14 +47,24 @@ def _run_stage(command: Sequence[str], cwd: Path) -> None:
     subprocess.run(list(command), cwd=cwd, check=True)
 
 
-def _stage_commands(split: str) -> list[list[str]]:
-    stages = (
+def _stage_commands(split: str, *, frozen: bool = False) -> list[list[str]]:
+    """Construit la liste des stages.
+
+    En mode frozen (T21, split test) : tune_fusion et calibrate_thresholds
+    sont exclus car les paramètres sont déjà figés sur le jeu de développement.
+    """
+    stages: list[tuple[str, list[str]]] = [
         ("eval.compute_scores", ["--split", split]),
-        ("eval.tune_fusion", ["--split", split]),
-        ("eval.calibrate_thresholds", ["--split", split]),
+    ]
+    if not frozen:
+        stages.extend([
+            ("eval.tune_fusion", ["--split", split]),
+            ("eval.calibrate_thresholds", ["--split", split]),
+        ])
+    stages.extend([
         ("eval.plots", ["--split", split]),
         ("eval.identification", ["--split", split]),
-    )
+    ])
     return [
         [sys.executable, "-m", module, *arguments]
         for module, arguments in stages
@@ -107,24 +118,29 @@ def _atomic_write(path: Path, content: str) -> None:
 def run_all(
     split: str,
     *,
+    frozen: bool = False,
     stage_runner: StageRunner | None = None,
 ) -> RunAllResult:
-    """Run all development stages sequentially and record reproducibility data."""
-    if split != "dev":
-        raise ValueError(
-            "T18.9 prend en charge uniquement 'dev'; "
-            "le mode 'test --frozen' est réservé à T21."
-        )
+    """Run all evaluation stages sequentially and record reproducibility data.
+
+    En mode frozen (T21, split test) : tune_fusion et calibrate_thresholds
+    sont exclus car les paramètres sont déjà figés sur le jeu de développement.
+    """
+    if frozen and split != "test":
+        raise ValueError("Le mode --frozen n'est autorisé qu'avec --split test.")
+    if not frozen and split not in ("dev", "test"):
+        raise ValueError(f"Split non supporté : {split!r} (attendu 'dev' ou 'test').")
 
     runner = stage_runner or _run_stage
-    commands = _stage_commands(split)
+    commands = _stage_commands(split, frozen=frozen)
     for command in commands:
         runner(command, PROJECT_ROOT)
 
     csv_paths = (
         RESULTS_DIR / f"scores_{split}.csv",
-        RESULTS_DIR / "fusion_sweep.csv",
     )
+    if not frozen:
+        csv_paths += (RESULTS_DIR / "fusion_sweep.csv",)
     csv_sha256 = {
         path.name: _csv_sha256(path)
         for path in csv_paths
@@ -133,16 +149,14 @@ def run_all(
     env_path = RESULTS_DIR / "env.txt"
     summary_path = RESULTS_DIR / "summary.json"
     _atomic_write(env_path, _environment_text())
+    stages = ["compute_scores", "plots", "identification"]
+    if not frozen:
+        stages = ["compute_scores", "tune_fusion", "calibrate_thresholds"] + stages
     summary = {
         "split": split,
         "seed": SEED,
-        "stages": [
-            "compute_scores",
-            "tune_fusion",
-            "calibrate_thresholds",
-            "plots",
-            "identification",
-        ],
+        "frozen": frozen,
+        "stages": stages,
         "csv_sha256": csv_sha256,
         "environment_file": env_path.name,
     }
@@ -154,6 +168,7 @@ def run_all(
     return RunAllResult(
         split=split,
         seed=SEED,
+        frozen=frozen,
         csv_sha256=csv_sha256,
         env_path=env_path,
         summary_path=summary_path,
@@ -162,13 +177,18 @@ def run_all(
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Lance l'évaluation reproductible du split de développement."
+        description="Lance l'évaluation reproductible (dev) ou figée (test, T21)."
     )
-    parser.add_argument("--split", choices=("dev",), required=True)
+    parser.add_argument("--split", choices=("dev", "test"), required=True)
+    parser.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Mode T21 : applique les paramètres figés sans ré-étalonnage (nécessite --split test).",
+    )
     args = parser.parse_args()
 
-    result = run_all(args.split)
-    print(f"Évaluation {result.split} terminée.")
+    result = run_all(args.split, frozen=args.frozen)
+    print(f"Évaluation {result.split} terminée (frozen={result.frozen}).")
     for csv_name, digest in result.csv_sha256.items():
         print(f"SHA-256 {csv_name}: {digest}")
     print(f"Environnement : {result.env_path}")

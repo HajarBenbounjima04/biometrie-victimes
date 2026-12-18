@@ -232,8 +232,8 @@ def calibrate_thresholds(
         {
             "t_low": t_low,
             "t_high": t_high,
-            "version": f"dev-calibrated-provisional-delta-{tuning_date}",
-            "provisional": True,
+            "version": f"dev-calibrated-{tuning_date}",
+            "provisional": False,
         }
     )
     validated_thresholds = Thresholds.model_validate(updated_thresholds)
