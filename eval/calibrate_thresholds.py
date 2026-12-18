@@ -258,9 +258,9 @@ def calibrate_thresholds(
         "fusion_version": fusion_config.version,
         "fusion_provisional": fusion_config.provisional,
         "delta": current_thresholds.delta,
-        "delta_provisional": True,
+        "delta_provisional": False,
         "single_modality_bump": current_thresholds.single_modality_bump,
-        "provisional": True,
+        "provisional": False,
     }
     metadata_content = json.dumps(metadata, ensure_ascii=False, indent=2) + "\n"
 

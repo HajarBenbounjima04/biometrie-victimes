@@ -128,7 +128,11 @@ def run_all(
     """
     if frozen and split != "test":
         raise ValueError("Le mode --frozen n'est autorisé qu'avec --split test.")
-    if not frozen and split not in ("dev", "test"):
+    if split == "test" and not frozen:
+        raise ValueError(
+            "Le split 'test' est réservé à T21 et nécessite le mode --frozen."
+        )
+    if split not in ("dev", "test"):
         raise ValueError(f"Split non supporté : {split!r} (attendu 'dev' ou 'test').")
 
     runner = stage_runner or _run_stage
@@ -149,9 +153,10 @@ def run_all(
     env_path = RESULTS_DIR / "env.txt"
     summary_path = RESULTS_DIR / "summary.json"
     _atomic_write(env_path, _environment_text())
-    stages = ["compute_scores", "plots", "identification"]
+    stages = ["compute_scores"]
     if not frozen:
-        stages = ["compute_scores", "tune_fusion", "calibrate_thresholds"] + stages
+        stages.extend(["tune_fusion", "calibrate_thresholds"])
+    stages.extend(["plots", "identification"])
     summary = {
         "split": split,
         "seed": SEED,

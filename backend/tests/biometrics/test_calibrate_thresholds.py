@@ -88,7 +88,7 @@ def test_calibration_respects_rates_and_writes_t14_compatible_config(
     assert thresholds.t_high == result.t_high
     assert thresholds.delta == pytest.approx(0.05)
     assert thresholds.single_modality_bump == pytest.approx(0.1)
-    assert thresholds.provisional is True
+    assert thresholds.provisional is False
     assert set(json.loads(thresholds_path.read_text(encoding="utf-8"))) == {
         "t_low",
         "t_high",
@@ -105,8 +105,8 @@ def test_calibration_respects_rates_and_writes_t14_compatible_config(
     assert metadata["frr_target"] == pytest.approx(0.5)
     assert metadata["seed"] == 17
     assert metadata["dev_size"] == 4
-    assert metadata["delta_provisional"] is True
-    assert metadata["provisional"] is True
+    assert metadata["delta_provisional"] is False
+    assert metadata["provisional"] is False
 
 
 def test_calibration_refuses_non_dev_split_with_optimized_python() -> None:
