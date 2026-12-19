@@ -143,3 +143,98 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   aucun paramètre n'a été modifié pour améliorer cet effectif ou les métriques.
 - **Commit** : `feat(eval): add frozen test-set run and results (T21)`.
 - **État** : validé.
+- **Note T21.3** : l'orchestration TEST est ensuite étendue avec l'étape
+  `comparison` ; `run_summary.json` comporte alors cinq étapes et les
+  empreintes de `comparison.csv`, `comparison.md` et des figures associées.
+
+## T21.3 — Comparaison visage, empreinte et fusion
+
+- **Objectif** : produire sur TEST gelé la comparaison des trois
+  configurations (visage seul, empreinte seule, fusion), avec EER, FAR/FRR à
+  `t_high`, FRR à FAR fixé, AUC, gain relatif de fusion et intervalles de
+  confiance par bootstrap sujet.
+- **État initial** : `metrics_test.json` fournissait les métriques par modalité
+  et `plots.py` traçait des courbes séparées ; aucune comparaison tabulaire,
+  aucun calcul de gain relatif ni aucun bootstrap n'existaient.
+- **Implémentation** :
+  - `eval/compare_modalities.py` lit `scores_test.csv` via
+    `eval.test_evaluation.load_test_scores` (validation du gel, recalcul de la
+    fusion avec la configuration figée) et réutilise `verification_metrics`.
+  - Bootstrap non paramétrique par sujet : 1 000 tirages, graine `SEED = 42`.
+    Les sujets sont rééchantillonnés avec remise ; une paire genuines d'un
+    sujet est répétée selon le nombre de tirages du sujet, une paire
+    imposteurs entre deux sujets selon le produit des tirages des deux sujets
+    (dépendance des paires partageant un sujet préservée). Les tirages sans
+    paire genuines ou sans paire imposteurs sont comptés comme indéfinis.
+  - Les intervalles à 95 % (percentiles 2,5 % et 97,5 %) ne sont rapportés que
+    si au moins deux sujets contribuent aux paires genuines, au moins deux
+    sujets aux paires imposteurs et si au moins 90 % des tirages sont valides.
+    Sinon, les colonnes d'intervalle restent vides et le rapport Markdown
+    explique la raison, sans fabriquer de précision.
+  - `comparison.csv` contient les métriques ponctuelles, les bornes
+    d'intervalle éventuelles et les gains relatifs de fusion
+    (`eer_gain_vs_face`, `eer_gain_vs_fingerprint`, `eer_gain_vs_best_single`,
+    `eer_difference_vs_best_single`). Une réduction relative est `None`/vide
+    lorsque l'EER de référence vaut zéro.
+  - `comparison.md` est généré avec les mêmes chiffres et un constat explicite
+    sur le gain de fusion et les limites.
+  - Figures superposées `comparison_roc.png` et `comparison_det.png` dans
+    `eval/results/test/figures/`.
+  - `eval/run_all.py` ajoute l'étape `comparison` au chemin TEST figé et
+    inclut ses sorties dans `run_summary.json`.
+- **Fichiers créés** : `eval/compare_modalities.py`,
+  `backend/tests/biometrics/test_eval_comparison.py`,
+  `eval/results/test/comparison.csv`,
+  `eval/results/test/comparison.md`,
+  `eval/results/test/figures/comparison_roc.png`,
+  `eval/results/test/figures/comparison_det.png`.
+- **Fichiers modifiés** : `eval/run_all.py`, `eval/README.md`,
+  `backend/tests/biometrics/test_eval_run_all.py`,
+  `eval/results/test/run_summary.json`, `docs/T21_execution_report.md`.
+- **Choix techniques** : le bootstrap est réalisé au niveau des sujets, pas
+  des paires indépendantes ; les paires d'un même sujet restent corrélées ; les
+  tirages dégénérés ne sont pas remplacés arbitrairement ; le gain est exprimé
+  en réduction relative avec dénominateur nul signalé explicitement.
+- **Erreurs rencontrées et corrections** : contrôle Ruff `ISC004` sur des
+  concaténations implicites dans le générateur Markdown, corrigé par
+  parenthésage ; import `json` inutilisé retiré des tests ; aucun échec
+  fonctionnel de test.
+- **Commandes exécutées** :
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_comparison.py tests/biometrics/test_eval_run_all.py tests/biometrics/test_eval_frozen.py tests/biometrics/test_identification.py tests/biometrics/test_eval_metrics.py tests/biometrics/test_eval_plots.py -q`
+    depuis `backend` : `41 passed` ;
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.compare_modalities --scores eval/results/test/scores_test.csv --output-dir eval/results/test --figures-dir eval/results/test/figures` ;
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.run_all --split test --frozen`
+    exécuté deux fois : `run_summary.json` identique.
+- **Résultats réels** (sources : `eval/results/test/comparison.csv`,
+  `comparison.md`, `metrics_test.json`) :
+  - effectif : 4 échantillons valides, 2 sujets, 3 paires genuines et
+    3 paires imposteurs ;
+  - visage : EER `0.0`, AUC `1.0`, FAR à `t_high` `0.0`, FRR à `t_high`
+    `0.6666666666666666`, FRR à FAR cible `0.0` ;
+  - empreinte : EER `0.25`, AUC `0.8333333333333334`, FAR à `t_high` `0.0`,
+    FRR à `t_high` `1.0`, FRR à FAR cible `0.3283582089552239` ;
+  - fusion : EER `0.0`, AUC `1.0`, FAR à `t_high` `0.0`, FRR à `t_high`
+    `0.3333333333333333`, FRR à FAR cible `0.0` ;
+  - bootstrap : `494/1000` tirages valides, `506` indéfinis ;
+    intervalles de confiance non rapportés car un seul sujet fournit toutes
+    les paires genuines (`ci_available: false`) ;
+  - gain de fusion : EER fusion `0.0` égale la meilleure modalité seule
+    (visage, EER `0.0`) ; réduction relative vs visage indéterminée (EER nulle),
+    vs empreinte `1.0`, vs meilleure modalité seule indéterminée (EER de
+    référence nulle) ; la fusion n'améliore pas l'EER sur cet échantillon ;
+    elle améliore en revanche le FRR à `t_high` (`0.3333` contre `0.6667` pour
+    le visage et `1.0` pour l'empreinte) ;
+  - empreintes reproductibles : `comparison.csv`
+    `8f1decf67ccde817c8d8e5bdec0f9dece162eaa07a0954a733dfb727d7ff76eb`,
+    `comparison.md`
+    `d4413f1df705f68666587a9145732eb062fcfe67c0b321ec1a0558a508bfd878`,
+    `comparison_roc.png`
+    `3bd5ba4bb7f8843a79be845b23ea46348c12f59e129056491c2105d05c23e3b3`,
+    `comparison_det.png`
+    `ce242606b1bea61c9302dfc43206c5c9a5849ccb3163573fe21824a1a253df7b`.
+- **Limites** : un seul sujet genuines, effectif minuscule, paires corrélées,
+  résolution empirique `1/3` pour les taux ; aucune inférence de généralisation
+  ni précision statistique ne peut être tirée. Les résultats ne remettent pas
+  en cause le gel et aucun paramètre n'a été ajusté.
+- **Commit** : `feat(eval): add modality comparison with bootstrap confidence intervals (T21)`.
+- **État** : validé.

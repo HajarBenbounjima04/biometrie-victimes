@@ -1,0 +1,4 @@
+modality,eer,auc,far_at_t_high,frr_at_t_high,frr_at_far_target,eer_ci_low,eer_ci_high,auc_ci_low,auc_ci_high,far_at_t_high_ci_low,far_at_t_high_ci_high,frr_at_t_high_ci_low,frr_at_t_high_ci_high,frr_at_far_target_ci_low,frr_at_far_target_ci_high,eer_gain_vs_face,eer_gain_vs_fingerprint,eer_gain_vs_best_single,eer_difference_vs_best_single
+face,0.0,1.0,0.0,0.6666666666666666,0.0,,,,,,,,,,,,,,
+fingerprint,0.25,0.8333333333333334,0.0,1.0,0.3283582089552239,,,,,,,,,,,,,,
+fusion,0.0,1.0,0.0,0.3333333333333333,0.0,,,,,,,,,,,,1.0,,0.0

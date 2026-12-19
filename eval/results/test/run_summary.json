@@ -1,6 +1,10 @@
 {
   "artifacts_sha256": {
+    "comparison.csv": "8f1decf67ccde817c8d8e5bdec0f9dece162eaa07a0954a733dfb727d7ff76eb",
+    "comparison.md": "d4413f1df705f68666587a9145732eb062fcfe67c0b321ec1a0558a508bfd878",
     "exclusions_test.json": "2e30862b91accd4376ff8f90b6ca06ca15e3b522941f3a2799935c7f47a1f8ad",
+    "figures/comparison_det.png": "ce242606b1bea61c9302dfc43206c5c9a5849ccb3163573fe21824a1a253df7b",
+    "figures/comparison_roc.png": "3bd5ba4bb7f8843a79be845b23ea46348c12f59e129056491c2105d05c23e3b3",
     "figures/det_test.png": "2c41929b16fcb7c64467e6f84336617b2dcaea0164eb0efd214038b983342bd2",
     "figures/far_frr_threshold_test.png": "afadbfa354bf05230e98c9ace65f61165ef4b35c2ea2b42e3ef86b803ceee520",
     "figures/roc_test.png": "f023946da49e26e0415d8916bb3a8e00851e05392ea756923c2d1276979f8cee",
@@ -23,6 +27,7 @@
     "compute_scores",
     "plots",
     "identification",
-    "test_evaluation"
+    "test_evaluation",
+    "comparison"
   ]
 }

@@ -116,6 +116,17 @@ def _test_stage_commands(test_results_dir: Path) -> list[list[str]]:
                 str(test_results_dir / "metrics_test.json"),
             ],
         ),
+        (
+            "eval.compare_modalities",
+            [
+                "--scores",
+                str(scores_path),
+                "--output-dir",
+                str(test_results_dir),
+                "--figures-dir",
+                str(test_results_dir / "figures"),
+            ],
+        ),
     )
     return [
         [sys.executable, "-m", module, *arguments]
@@ -216,15 +227,20 @@ def run_all(
             "plots",
             "identification",
             "test_evaluation",
+            "comparison",
         ]
         artifacts = (
             results_dir / "scores_test.csv",
             results_dir / "exclusions_test.json",
             results_dir / "metrics_test.json",
             results_dir / "identification_test.json",
+            results_dir / "comparison.csv",
+            results_dir / "comparison.md",
             results_dir / "figures" / "roc_test.png",
             results_dir / "figures" / "det_test.png",
             results_dir / "figures" / "far_frr_threshold_test.png",
+            results_dir / "figures" / "comparison_roc.png",
+            results_dir / "figures" / "comparison_det.png",
         )
     else:
         raise ValueError(f"Split inconnu : {split}.")

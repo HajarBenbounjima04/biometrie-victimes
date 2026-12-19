@@ -203,9 +203,19 @@ Il vérifie d'abord les empreintes SHA-256 exactes de `fusion.json` et
 des scores, les courbes, l'identification et les métriques de vérification
 dans `eval/results/test/`. Le résumé `run_summary.json` et `env.txt` sont
 réécrits à chaque exécution ; relancer la commande et comparer les empreintes
-des scores, exclusions, métriques, identification et figures pour vérifier la
-reproductibilité. Sans `--frozen` sur `test`, ou avec `--frozen` sur `dev`, le
-runner refuse l'exécution. Le CSV `scores_test.csv` reste ignoré par Git.
+des scores, exclusions, métriques, identification, comparaison et figures pour
+vérifier la reproductibilité. Sans `--frozen` sur `test`, ou avec `--frozen`
+sur `dev`, le runner refuse l'exécution. Le CSV `scores_test.csv` reste ignoré
+par Git.
+
+L'étape de comparaison (`python -m eval.compare_modalities`) produit
+`eval/results/test/comparison.csv`, `comparison.md` et les figures superposées
+`comparison_roc.png` et `comparison_det.png`. Elle calcule EER, AUC, FAR/FRR à
+`t_high`, FRR à la FAR cible et le gain relatif de fusion, avec un bootstrap par
+sujet de 1 000 tirages à graine fixe. Si l'effectif TEST ne permet pas une
+estimation inter-sujets fiable (un seul sujet genuines, tirages indéfinis),
+les intervalles de confiance restent explicitement vides dans le CSV et le
+rapport Markdown signale l'insuffisance au lieu d'inventer une précision.
 
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir
