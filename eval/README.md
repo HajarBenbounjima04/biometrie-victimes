@@ -230,6 +230,22 @@ aucune image dégradée n'est écrite sur disque. Les conditions où l'extractio
 échoue après dégradation sont comptées par code d'erreur et leur EER reste
 vide (`N/A`). SOCOFing est absent localement et n'est donc pas évalué.
 
+## Analyse de sous-groupes et biais
+
+L'analyse T21.6 ne s'appuie que sur des métadonnées explicitement présentes dans
+le manifeste ou dans un fichier optionnel `eval/subject_metadata.csv`
+(`subject_id,<dimensions>`). Les noms de personnes LFW, les noms de doigts FVC,
+les chemins et les identifiants ne sont jamais utilisés pour inférer un
+attribut :
+
+```powershell
+python -m eval.bias --manifest eval/subjects.csv --scores eval/results/test/scores_test.csv --output-dir eval/results/test
+```
+
+Le rapport agrégé `bias.json` / `bias.md` inventorie les colonnes réellement
+présentes. Sans métadonnées démographiques réelles, il l'écrit explicitement :
+l'absence de données ne démontre pas l'absence de biais.
+
 ## Validation API, confidentialité et latence
 
 La validation API T21.5 s'exécute dans un processus dédié (elle refuse de

@@ -457,3 +457,69 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   de production non sollicitée.
 - **Commit** : `test(eval): add API-versus-offline consistency and latency checks (T21)`.
 - **État** : validé.
+
+## T21.6 — Analyse de biais par sous-groupes
+
+- **Objectif** : mesurer FAR/FRR/EER par sous-groupe uniquement lorsque des
+  métadonnées réelles existent, avec la taille d'échantillon correspondante, et
+  déclarer explicitement toute donnée manquante sans rien inventer.
+- **État initial** : le manifeste `eval/subjects.csv` ne contenait que
+  `subject_id, split, face_paths, finger_paths` ; aucun attribut démographique
+  ni fichier `subject_metadata.csv`, `lfw_attributes.txt` ou métadonnée FVC
+  n'était présent localement. Les résultats TEST valides portent sur 4
+  échantillons et 2 sujets.
+- **Implémentation** :
+  - `eval/bias.py` inventorie les colonnes réelles du manifeste, un éventuel
+    `eval/subject_metadata.csv` explicite et la présence éventuelle de fichiers
+    de métadonnées LFW/FVC optionnels. Aucune dimension n'est déduite d'un nom
+    de fichier, d'un chemin, d'un identifiant ou d'un score.
+  - Si des dimensions explicites existent, `analyze_subgroups` calcule EER,
+    AUC, FAR au `t_high` figé, FRR au `t_high` figé et FRR à la FAR cible DEV
+    pour visage, empreinte et fusion, avec le nombre de sujets, d'échantillons
+    et de paires par sous-groupe. Une paire imposteur inter-sous-groupes est
+    comptée à part et exclue ; une modalité sans paires genuines et imposteurs
+    est marquée indisponible (`null`), sans imputation.
+  - Sans métadonnées réelles, le rapport JSON/Markdown indique explicitement
+    que l'analyse est indisponible et que l'absence de données n'équivaut pas à
+    l'absence de biais.
+  - Le script refuse toute configuration non conforme au gel T21.1
+    (`validate_frozen_configs`) et vérifie la cohérence de la version et du
+    `t_high` avec `eval/results/threshold_calibration.json`.
+- **Fichiers créés** : `eval/bias.py`,
+  `backend/tests/biometrics/test_eval_bias.py`,
+  `eval/results/test/bias.json`, `eval/results/test/bias.md`.
+- **Fichiers modifiés** : `eval/README.md`, `docs/T21_execution_report.md`.
+- **Commandes exécutées** :
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.bias --scores eval/results/test/scores_test.csv --manifest eval/subjects.csv --output-dir eval/results/test` ;
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_bias.py -q` depuis `backend` : `7 passed` ;
+  - `backend/.venv/Scripts/python.exe -m ruff check eval/bias.py backend/tests/biometrics/test_eval_bias.py` : `All checks passed!`.
+- **Résultats réels** (sources : `eval/results/test/bias.json` et `bias.md`) :
+  - inventaire : `60` sujets du manifeste (`dev`: `30`, `test`: `30`),
+    colonnes `subject_id, split, face_paths, finger_paths`, aucune dimension
+    supplémentaire ; `subject_metadata.csv` absent ; métadonnées LFW/FVC
+    optionnelles absentes ;
+  - TEST : `4` échantillons valides, `2` sujets, `3` paires genuines, `3`
+    paires imposteurs ;
+  - dimensions détectées : aucune ; dimensions analysées : aucune ; analyse de
+    sous-groupes disponible : `false` ;
+  - conclusion publiée : aucune analyse démographique n'est réalisable avec les
+    métadonnées réelles, et l'absence de données ne permet aucune conclusion
+    sur l'absence ou la présence de biais.
+  - empreintes : `bias.json`
+    `70e6fcf974d19110ac3e1d46226cc2513f1e8456b47e80540b21d58ed8541e88`,
+    `bias.md`
+    `8a9bcf5af8f937affc55f4d2c654fe6e2ef94436110aed5ccb4865a129a118ca`.
+- **Tests** : `backend/tests/biometrics/test_eval_bias.py` couvre le filtrage
+  des dimensions explicites, la lecture du manifeste et d'un fichier explicite,
+  l'exclusion des paires imposteurs inter-groupes, les modalités
+  indisponibles, le rapport sans inférence quand les métadonnées manquent et
+  l'analyse quand un fichier explicite est fourni.
+- **Limites** : aucune métadonnée démographique réelle n'est disponible dans
+  les sources locales ; aucune conclusion d'équité ou d'absence de biais ne peut
+  être tirée. Même avec des métadonnées explicites, l'effectif TEST valide
+  (4 échantillons, 2 sujets) serait statistiquement insuffisant. Les noms de
+  personnes ou de doigts ne sont pas des attributs exploitables de façon
+  fiable.
+- **Commit** : `feat(eval): add subgroup bias analysis where metadata exists (T21)`.
+- **État** : validé (analyse indisponible faute de métadonnées réelles,
+  explicitement documentée).

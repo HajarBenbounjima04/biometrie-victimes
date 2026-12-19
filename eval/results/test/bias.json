@@ -1,0 +1,46 @@
+{
+  "absence_of_data_is_not_absence_of_bias": true,
+  "conclusion": "Aucune analyse de sous-groupes démographiques n'est réalisable avec les métadonnées réelles disponibles. L'absence de données ne permet aucune conclusion sur l'absence ou la présence de biais.",
+  "dimension_subject_coverage": {},
+  "dimensions_analyzed": [],
+  "dimensions_detected": [],
+  "far_target_effective": 0.014925373134328358,
+  "frozen": true,
+  "limitations": [
+    "Le manifeste réel ne contient que subject_id, split, face_paths et finger_paths ; aucun âge, sexe, ethnicité, géographie ni condition d'acquisition n'est renseigné.",
+    "Aucun attribut n'est déduit depuis les noms de personnes LFW, les noms de doigts FVC, les chemins, les identifiants ou les scores : ce serait une inférence non fondée.",
+    "L'absence de métadonnées démographiques réelles n'équivaut pas à l'absence de biais ; aucune garantie d'équité n'est apportée.",
+    "Même avec des métadonnées explicites, l'effectif TEST valide (4 échantillons, 2 sujets) serait insuffisant pour une estimation statistique de sous-groupes."
+  ],
+  "metadata_inventory": {
+    "demographic_metadata_available": false,
+    "explicit_metadata_columns": [],
+    "explicit_metadata_file": "subject_metadata.csv",
+    "explicit_metadata_present": false,
+    "manifest_columns": [
+      "subject_id",
+      "split",
+      "face_paths",
+      "finger_paths"
+    ],
+    "manifest_extra_dimensions": [],
+    "manifest_split_counts": {
+      "dev": 30,
+      "test": 30
+    },
+    "manifest_subject_count": 60,
+    "optional_fvc_metadata_present": false,
+    "optional_lfw_metadata_present": false,
+    "test_genuine_pairs": 3,
+    "test_impostor_pairs": 3,
+    "test_samples": 4,
+    "test_subjects": 2
+  },
+  "reason": "Aucune métadonnée démographique ou de sous-groupe réelle n'est disponible dans le manifeste ou un fichier explicite ; les noms de fichiers et chemins ne sont jamais utilisés pour inférer un attribut.",
+  "seed": 42,
+  "split": "test",
+  "subgroup_results": {},
+  "subgroups_available": false,
+  "t_high": 0.4351748722883717,
+  "thresholds_version": "dev-calibrated-2026-12-18"
+}
