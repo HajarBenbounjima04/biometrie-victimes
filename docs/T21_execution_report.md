@@ -599,3 +599,69 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   donc quasi inexistante.
 - **Commit** : `feat(eval): add single-modality attacker scenario measurement (T21)`.
 - **État** : validé.
+
+## T21.8 — Résumé consolidé et rapport final `docs/evaluation.md`
+
+- **Objectif** : produire `eval/results/summary.json` comme source unique de
+  vérité et rédiger `docs/evaluation.md` en dix sections imposées, avec chaque
+  chiffre issu du résumé et toutes les limites obligatoires.
+- **État initial** : `docs/evaluation.md` était le protocole T18, sans
+  résultats TEST consolidés ni `eval/results/test/summary.json`.
+- **Implémentation** :
+  - `eval/build_summary.py` vérifie le gel T21.1, agrège les artefacts TEST
+    (`metrics_test.json`, `comparison.csv`/`.md`, `identification_test.json`,
+    `exclusions_test.json`, `robustness.json`, `bias.json`,
+    `attack_single_modality.json`, `api_consistency.json`, `run_summary.json`,
+    `threshold_calibration.json` et figures) dans
+    `eval/results/test/summary.json` (clé `artifacts_sha256`, sources,
+    paramètres figés, limites).
+  - Le rapport `docs/evaluation.md` est rendu depuis le JSON relu sur disque :
+    sections 1 protocole et jeux de données, 2 limites des données,
+    3 résultats FAR/FRR/EER/CMC, 4 fusion versus modalités, 5 robustesse,
+    6 biais, 7 attaque mono-modalité, 8 discussion des seuils avec validation
+    API/latence, 9 conclusions prudentes, 10 perspectives V2.
+  - Limites obligatoires intégrées : sujets chimériques et surestimation
+    possible du gain, SOCOFing absent et altérations synthétiques, faible
+    effectif (`4` échantillons, `2` sujets, `116` exclus sur `120` tentés),
+    acquisition éloignée catastrophique, absence de liveness en V1, limites des
+    mesures API synthétiques, zone REVIEW quasi inexistante à une ULP, absence
+    de métadonnées de biais sans conclusion d'équité, identification 1:N
+    indisponible, intervalles de confiance non rapportés, seuils calibrés DEV
+    uniquement.
+- **Fichiers créés** : `eval/build_summary.py`,
+  `backend/tests/biometrics/test_eval_summary.py`,
+  `eval/results/test/summary.json`, `docs/evaluation.md` (remplacé).
+- **Fichiers modifiés** : `eval/README.md`, `docs/T21_execution_report.md`.
+- **Commandes exécutées** :
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.build_summary --test-dir eval/results/test --summary eval/results/test/summary.json --evaluation docs/evaluation.md` ;
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_summary.py -q` depuis `backend` : `6 passed` ;
+  - `backend/.venv/Scripts/python.exe -m ruff check eval/build_summary.py backend/tests/biometrics/test_eval_summary.py` : `All checks passed!`.
+- **Résultats agrégés clés** (sources : `eval/results/test/summary.json`) :
+  - TEST valide `4` échantillons, `2` sujets, `3` paires genuines, `3` paires
+    imposteurs ; EER visage `0.000000`, empreinte `0.250000`, fusion
+    `0.000000` ; AUC `1.000000` / `0.833333` / `1.000000` ; bootstrap
+    `494/1000` tirages valides, aucun intervalle rapporté ; identification 1:N
+    indisponible ;
+  - robustesse : `22` conditions (`21` dégradations), `10` sans EER estimable,
+    SOCOFing absent ;
+  - biais : aucune dimension détectée/analysée, conclusion explicite d'absence
+    de conclusion ;
+  - attaque mono-modalité au réglage gelé : `0/9` acceptée dans les deux sens,
+    `2/3` pour la référence genuine, `0/3` pour la référence imposteur ;
+  - API : `16/16` réponses cohérentes, `0` fuite, latences sous cibles sur
+    sonde mono-modale visage, profil bimodal informatif hors cible ;
+  - empreintes : `summary.json`
+    `c484b1553fdbb7ea31b9232929d493ba0a041c1d9ac0a6cfde55ef0d8448df9c`,
+    `docs/evaluation.md`
+    `af1cfefd1678d34a3d21ecbeb81943dafb10d729a8ed321379d89da2ec47c7f9`.
+- **Tests** : `test_eval_summary.py` vérifie la lecture des métadonnées
+  bootstrap, le schéma du résumé, les limites obligatoires, la correspondance
+  exacte avec les artefacts sources et leurs SHA-256, l'égalité stricte du
+  rendu de `docs/evaluation.md` avec le résumé, et l'absence d'identifiants ou
+  chemins d'images.
+- **Limites** : le rapport ne fait que refléter les limites du jeu TEST réel
+  (effectif minuscule, sujets chimériques, pas de liveness, pas de métadonnées
+  démographiques, latence API en processus) ; aucune conclusion de production
+  ni de conformité n'est tirée.
+- **Commit** : `docs(evaluation): add final evaluation report with results and limitations (T21)`.
+- **État** : validé.

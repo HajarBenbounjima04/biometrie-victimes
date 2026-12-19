@@ -263,6 +263,21 @@ Les sorties agrégées `attack_single_modality.json`, `.csv`, `.md` et la figure
 d'une simulation de scores (produit cartésien, hypothèse d'indépendance), pas
 d'une attaque de présentation : le liveness n'est pas implémenté en V1.
 
+## Résumé TEST consolidé et rapport final
+
+Le résumé unique et le rapport `docs/evaluation.md` sont générés depuis les
+artefacts TEST figés :
+
+```powershell
+python -m eval.build_summary --test-dir eval/results/test --summary eval/results/test/summary.json --evaluation docs/evaluation.md
+```
+
+`eval/results/test/summary.json` agrège métriques de vérification, bootstrap,
+identification, robustesse, biais, attaque mono-modalité, cohérence API/latence,
+paramètres et empreintes des artefacts. `docs/evaluation.md` est rendu
+exclusivement depuis ce JSON (source unique de vérité) et couvre le plan imposé
+en dix sections ainsi que toutes les limites obligatoires.
+
 ## Validation API, confidentialité et latence
 
 La validation API T21.5 s'exécute dans un processus dédié (elle refuse de
