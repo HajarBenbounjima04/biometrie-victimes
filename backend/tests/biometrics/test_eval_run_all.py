@@ -139,6 +139,21 @@ def _fake_test_stage_runner(commands: list[list[str]]):
             figures_dir.mkdir(parents=True, exist_ok=True)
             for name in ("comparison_roc.png", "comparison_det.png"):
                 (figures_dir / name).write_bytes(b"fixture-comparison-figure\n")
+        elif module == "eval.robustness":
+            for name, content in (
+                ("robustness.csv", "condition_id,eer_fusion\nbaseline,0.0\n"),
+                ("robustness.json", '{"split": "test"}\n'),
+                ("robustness.md", "# Robustesse\n"),
+            ):
+                (test_dir / name).write_text(content, encoding="utf-8")
+            figures_dir = test_dir / "figures"
+            figures_dir.mkdir(parents=True, exist_ok=True)
+            for name in (
+                "robustness_face.png",
+                "robustness_fingerprint.png",
+                "robustness_fusion.png",
+            ):
+                (figures_dir / name).write_bytes(b"fixture-robustness-figure\n")
 
     return run_stage
 
@@ -154,13 +169,14 @@ def test_run_all_test_frozen_runs_only_non_tuning_stages_and_records_hashes(
     first = run_all("test", frozen=True, stage_runner=stage_runner)
     second = run_all("test", frozen=True, stage_runner=stage_runner)
 
-    modules = [command[2] for command in commands[:5]]
+    modules = [command[2] for command in commands[:6]]
     assert modules == [
         "eval.compute_scores",
         "eval.plots",
         "eval.identification",
         "eval.test_evaluation",
         "eval.compare_modalities",
+        "eval.robustness",
     ]
     assert "eval.tune_fusion" not in modules
     assert "eval.calibrate_thresholds" not in modules
@@ -183,6 +199,7 @@ def test_run_all_test_frozen_runs_only_non_tuning_stages_and_records_hashes(
         "identification",
         "test_evaluation",
         "comparison",
+        "robustness",
     ]
     assert set(summary["config_sha256"]) == {"fusion.json", "thresholds.json"}
     assert set(summary["artifacts_sha256"]) == {
@@ -197,6 +214,12 @@ def test_run_all_test_frozen_runs_only_non_tuning_stages_and_records_hashes(
         "figures/far_frr_threshold_test.png",
         "figures/comparison_roc.png",
         "figures/comparison_det.png",
+        "robustness.csv",
+        "robustness.json",
+        "robustness.md",
+        "figures/robustness_face.png",
+        "figures/robustness_fingerprint.png",
+        "figures/robustness_fusion.png",
     }
 
 

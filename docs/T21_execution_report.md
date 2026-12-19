@@ -238,3 +238,118 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   en cause le gel et aucun paramètre n'a été ajusté.
 - **Commit** : `feat(eval): add modality comparison with bootstrap confidence intervals (T21)`.
 - **État** : validé.
+
+## T21.4 — Robustesse sous dégradations d'image
+
+- **Objectif** : mesurer l'effet de dégradations d'image déterministes sur les
+  EER visage, empreinte et fusion sur les échantillons TEST gelés, sans
+  modifier les images originales ni les paramètres figés.
+- **État initial** : aucun module de dégradation ni de robustesse n'existait ;
+  les courbes TEST se limitaient aux scores non dégradés.
+- **Implémentation** :
+  - `eval/degradations.py` décode les images en mémoire, crée une copie
+    dégradée et renvoie des octets encodés ; aucun fichier dégradé n'est écrit
+    et aucune image originale n'est modifiée.
+  - Paramètres fixés avant l'exécution (non ajustés sur TEST) :
+    - visage : flou gaussien `sigma = 1.5, 3.0, 6.0` (noyau auto, `sigmaX =
+      sigmaY = sigma`) ; bruit gaussien `sigma = 15, 30, 60` niveaux sur
+      0–255, ajout arrondi puis borné dans `[0, 255]` ; occultation carrée
+      centrée noire (`fill_value = 0`) d'aire `10 %, 20 %, 35 %` ; JPEG basse
+      qualité `30, 15, 5` ;
+    - empreinte : recadrage centré conservant `85 %, 70 %, 55 %` de chaque
+      dimension ; bruit gaussien en niveaux de gris `sigma = 10, 20, 40` ;
+      rotation dans le plan de `5, 15, 30` degrés (sens anti-horaire, fond noir,
+      dimensions conservées).
+  - `eval/robustness.py` applique chaque condition aux 4 échantillons TEST
+    valides présents dans `scores_test.csv`. Pour une dégradation visage, le
+    gabarit empreinte non dégradé est réutilisé ; inversement pour une
+    dégradation empreinte. Chaque échantillon reçoit une graine dérivée
+    déterministe (`SHA-256` de la graine de base `42`, modalité, nom, niveau,
+    sujet et échantillon, 8 premiers octets modulo `2^32`).
+  - Les paires sont formées sur les échantillons dont les deux gabarits
+    (dégradé + non dégradé) ont été extraits. Les échecs d'acquisition sont
+    comptés par code (`FACE_BLURRY`, `FACE_NONE`, `FP_LOW_CONTRAST`) dans
+    `error_counts` ; sans paire genuines ou imposteur, l'EER reste `None`/`N/A`
+    et `available: false`.
+  - Sorties : `robustness.csv`, `robustness.json`, `robustness.md`,
+    `figures/robustness_face.png`, `figures/robustness_fingerprint.png`,
+    `figures/robustness_fusion.png`.
+  - `eval/run_all.py` ajoute l'étape `robustness` au chemin TEST figé et
+    inclut ces sorties dans `run_summary.json`.
+  - SOCOFing : absent de `DATA_DIR` (seuls LFW et FVC Set B sont configurés) ;
+    aucun altération SOCOFing n'a été mesurée, ce qui est explicite dans
+    `robustness.json`.
+- **Fichiers créés** : `eval/degradations.py`, `eval/robustness.py`,
+  `backend/tests/biometrics/test_eval_degradations.py`,
+  `eval/results/test/robustness.csv`, `robustness.json`, `robustness.md`,
+  `figures/robustness_face.png`, `figures/robustness_fingerprint.png`,
+  `figures/robustness_fusion.png`.
+- **Fichiers modifiés** : `eval/run_all.py`,
+  `backend/tests/biometrics/test_eval_run_all.py`, `eval/README.md`,
+  `eval/results/test/run_summary.json`, `docs/T21_execution_report.md`.
+- **Choix techniques** : dégradations en mémoire uniquement ; graine fixe ;
+  conditions évaluées uniquement sur les 4 échantillons TEST de base valides
+  (les 116 autres sont déjà exclus par le contrôle qualité de base, dont
+  `FP_LOW_CONTRAST` et `FACE_MULTIPLE`) ; aucun remplacement des EER
+  indisponibles.
+- **Erreurs rencontrées et corrections** :
+  - le helper de test de bruit empreinte utilisait des tableaux `uint8` et
+    débordait lors du modulo 256 (numpy 2) ; converti en `int64` avant calcul ;
+  - l'import des services via `backend.app.biometrics...` créait une seconde
+    identité de `AcquisitionError` non interceptée à l'exécution ; imports
+    normalisés vers `app.biometrics...`, puis relance complète réussie ;
+  - corrections Ruff (parenthésage des concaténations, imports inutilisés,
+    conversions `int(round(...))` redondantes, types d'exception pour
+    arguments de mauvais type).
+- **Commandes exécutées** :
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_degradations.py tests/biometrics/test_eval_run_all.py tests/biometrics/test_eval_comparison.py tests/biometrics/test_eval_frozen.py tests/biometrics/test_identification.py tests/biometrics/test_eval_metrics.py tests/biometrics/test_eval_plots.py -q`
+    depuis `backend` : `54 passed` ;
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.robustness --scores eval/results/test/scores_test.csv --output-dir eval/results/test --figures-dir eval/results/test/figures` ;
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.run_all --split test --frozen`
+    exécuté deux fois : `run_summary.json` identique.
+- **Résultats réels** (sources : `eval/results/test/robustness.json`,
+  `robustness.csv`, `robustness.md`) :
+  - référence non dégradée : 4 échantillons valides, 3 paires genuines,
+    3 paires imposteurs, EER visage `0.0`, empreinte `0.25`, fusion `0.0` ;
+  - visage :
+    - flou gaussien `1.5` / `3.0` / `6.0` : 0 échantillon valide,
+      `FACE_BLURRY: 4` à chaque niveau, EER `N/A` ;
+    - bruit gaussien `15` : 4 valides, 3/3 paires, EER visage/fusion `0.0`
+      (empreinte `0.25`) ; `30` : 3 valides, 1/2 paires, `FACE_NONE: 1`,
+      EER visage/empreinte/fusion `0.0` ; `60` : 0 valide, `FACE_NONE: 4`,
+      EER `N/A` ;
+    - occultation `10 %` : 4 valides, 3/3 paires, EER visage/fusion `0.0`
+      (empreinte `0.25`) ; `20 %` et `35 %` : 0 valide, `FACE_NONE: 4`,
+      EER `N/A` ;
+    - JPEG qualité `30` et `15` : 4 valides, 3/3 paires, EER visage/fusion
+      `0.0` (empreinte `0.25`) ; qualité `5` : 3 valides, 1/2 paires,
+      `FACE_NONE: 1`, EER visage/empreinte/fusion `0.0` ;
+  - empreinte :
+    - recadrage `0.85` : 4 valides, 3/3 paires, EER empreinte `0.3333333333333333`
+      (visage/fusion `0.0`) ; `0.70` : idem ; `0.55` : EER empreinte `0.5` ;
+    - bruit gaussien `10` : 3 valides, 1/2 paires, `FP_LOW_CONTRAST: 1`,
+      EER empreinte `0.5` (visage/fusion `0.0`) ; `20` : 3 valides, 1/2 paires,
+      `FP_LOW_CONTRAST: 1`, EER empreinte `0.0` ; `40` : 2 valides, 0/1 paires,
+      `FP_LOW_CONTRAST: 2`, EER `N/A` ;
+    - rotation `5°` et `15°` : 2 valides, 0/1 paires, `FP_LOW_CONTRAST: 2`,
+      EER `N/A` ; `30°` : 1 valide, 0/0 paire, `FP_LOW_CONTRAST: 3`, EER `N/A` ;
+  - empreintes reproductibles : `robustness.csv`
+    `4290733e53f2a220102616a4233d67703adcc9f1ce4caa34d7b8821c7e123c34`,
+    `robustness.json`
+    `bb41fc96c584dd08d47f64577ae0df2dd4fdc6192e2a4c2d857bbd47b71b5bc1`,
+    `robustness.md`
+    `a3b800f1215c5b43119fdb08826f7bd0e8bfe7907573df55b255c059d049b98e`,
+    `robustness_face.png`
+    `c5b1ded18718511759264682afdeec39302bebbe4beb1140669bed64db989941`,
+    `robustness_fingerprint.png`
+    `373e647f3814671871140a4192f9aa68ce95dcf30dc09430b181dca84171fed8`,
+    `robustness_fusion.png`
+    `a52ba0e484232fcf04b0eccfb665025c990ce9ed0bb2f4b5821d6accf141cca6`.
+- **Limites** : 4 échantillons seulement, 2 sujets, résolution grossière des
+  EER (`0.0`, `0.25`, `0.333`, `0.5`) ; 10 des 21 conditions dégradées n'ont
+  pas assez d'échantillons appariés pour calculer un EER ; les dégradations
+  sont synthétiques et ne remplacent pas des altérations réelles ; SOCOFing
+  absent localement ; aucun intervalle de confiance ; aucun réglage n'a été
+  effectué sur TEST et le gel reste intact.
+- **Commit** : `feat(eval): add robustness evaluation under image degradations (T21)`.
+- **État** : validé.

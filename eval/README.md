@@ -200,10 +200,11 @@ python -m eval.run_all --split test --frozen
 
 Il vérifie d'abord les empreintes SHA-256 exactes de `fusion.json` et
 `thresholds.json` par rapport au gel T21.1, puis exécute uniquement le calcul
-des scores, les courbes, l'identification et les métriques de vérification
-dans `eval/results/test/`. Le résumé `run_summary.json` et `env.txt` sont
-réécrits à chaque exécution ; relancer la commande et comparer les empreintes
-des scores, exclusions, métriques, identification, comparaison et figures pour
+des scores, les courbes, l'identification, les métriques de vérification, la
+comparaison des modalités et l'évaluation de robustesse dans
+`eval/results/test/`. Le résumé `run_summary.json` et `env.txt` sont réécrits à
+chaque exécution ; relancer la commande et comparer les empreintes des scores,
+exclusions, métriques, identification, comparaison, robustesse et figures pour
 vérifier la reproductibilité. Sans `--frozen` sur `test`, ou avec `--frozen`
 sur `dev`, le runner refuse l'exécution. Le CSV `scores_test.csv` reste ignoré
 par Git.
@@ -217,9 +218,21 @@ estimation inter-sujets fiable (un seul sujet genuines, tirages indéfinis),
 les intervalles de confiance restent explicitement vides dans le CSV et le
 rapport Markdown signale l'insuffisance au lieu d'inventer une précision.
 
+L'étape de robustesse (`python -m eval.robustness`) applique en mémoire, aux
+seuls échantillons TEST présents dans `scores_test.csv`, 21 niveaux de
+dégradation fixés avant exécution : flou gaussien, bruit gaussien,
+occultation partielle et JPEG basse qualité pour le visage ; recadrage centré,
+bruit gaussien et rotation pour l'empreinte. Elle écrit
+`eval/results/test/robustness.csv`, `robustness.json`, `robustness.md` et les
+figures `robustness_face.png`, `robustness_fingerprint.png`,
+`robustness_fusion.png`. Les images originales ne sont jamais modifiées et
+aucune image dégradée n'est écrite sur disque. Les conditions où l'extraction
+échoue après dégradation sont comptées par code d'erreur et leur EER reste
+vide (`N/A`). SOCOFing est absent localement et n'est donc pas évalué.
+
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir
 à produire une calibration réelle à partir de scores synthétiques. Les
 configurations actuelles ont été produites sur DEV, avec un faible effectif et
-des limites statistiques documentées; elles ne sont pas prêtes pour la
-production et restent à geler en T21.1.
+des limites statistiques documentées, puis gelées en T21.1 ; elles ne sont pas
+prêtes pour la production.

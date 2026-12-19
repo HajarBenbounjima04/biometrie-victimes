@@ -127,6 +127,17 @@ def _test_stage_commands(test_results_dir: Path) -> list[list[str]]:
                 str(test_results_dir / "figures"),
             ],
         ),
+        (
+            "eval.robustness",
+            [
+                "--scores",
+                str(scores_path),
+                "--output-dir",
+                str(test_results_dir),
+                "--figures-dir",
+                str(test_results_dir / "figures"),
+            ],
+        ),
     )
     return [
         [sys.executable, "-m", module, *arguments]
@@ -228,6 +239,7 @@ def run_all(
             "identification",
             "test_evaluation",
             "comparison",
+            "robustness",
         ]
         artifacts = (
             results_dir / "scores_test.csv",
@@ -241,6 +253,12 @@ def run_all(
             results_dir / "figures" / "far_frr_threshold_test.png",
             results_dir / "figures" / "comparison_roc.png",
             results_dir / "figures" / "comparison_det.png",
+            results_dir / "robustness.csv",
+            results_dir / "robustness.json",
+            results_dir / "robustness.md",
+            results_dir / "figures" / "robustness_face.png",
+            results_dir / "figures" / "robustness_fingerprint.png",
+            results_dir / "figures" / "robustness_fusion.png",
         )
     else:
         raise ValueError(f"Split inconnu : {split}.")

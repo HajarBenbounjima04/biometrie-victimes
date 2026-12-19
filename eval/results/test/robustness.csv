@@ -1,0 +1,23 @@
+condition_id,degraded_modality,degradation,level,parameters,test_eligible_samples,samples_valid,excluded_samples,error_counts,genuine_pairs,impostor_pairs,eer_face,eer_fingerprint,eer_fusion,available
+baseline,none,baseline,none,{},4,4,0,{},3,3,0.0,0.25,0.0,True
+face_gaussian_blur_sigma_1.5,face,gaussian_blur,sigma_1.5,"{""sigma"": 1.5}",4,0,4,"{""FACE_BLURRY"": 4}",0,0,,,,False
+face_gaussian_blur_sigma_3,face,gaussian_blur,sigma_3,"{""sigma"": 3.0}",4,0,4,"{""FACE_BLURRY"": 4}",0,0,,,,False
+face_gaussian_blur_sigma_6,face,gaussian_blur,sigma_6,"{""sigma"": 6.0}",4,0,4,"{""FACE_BLURRY"": 4}",0,0,,,,False
+face_gaussian_noise_sigma_15,face,gaussian_noise,sigma_15,"{""seed"": ""derived_per_sample"", ""sigma"": 15.0}",4,4,0,{},3,3,0.0,0.25,0.0,True
+face_gaussian_noise_sigma_30,face,gaussian_noise,sigma_30,"{""seed"": ""derived_per_sample"", ""sigma"": 30.0}",4,3,1,"{""FACE_NONE"": 1}",1,2,0.0,0.0,0.0,True
+face_gaussian_noise_sigma_60,face,gaussian_noise,sigma_60,"{""seed"": ""derived_per_sample"", ""sigma"": 60.0}",4,0,4,"{""FACE_NONE"": 4}",0,0,,,,False
+face_partial_occlusion_area_0.10,face,partial_occlusion,area_0.10,"{""area_fraction"": 0.1, ""fill_value"": 0}",4,4,0,{},3,3,0.0,0.25,0.0,True
+face_partial_occlusion_area_0.20,face,partial_occlusion,area_0.20,"{""area_fraction"": 0.2, ""fill_value"": 0}",4,0,4,"{""FACE_NONE"": 4}",0,0,,,,False
+face_partial_occlusion_area_0.35,face,partial_occlusion,area_0.35,"{""area_fraction"": 0.35, ""fill_value"": 0}",4,0,4,"{""FACE_NONE"": 4}",0,0,,,,False
+face_jpeg_low_quality_quality_30,face,jpeg_low_quality,quality_30,"{""quality"": 30}",4,4,0,{},3,3,0.0,0.25,0.0,True
+face_jpeg_low_quality_quality_15,face,jpeg_low_quality,quality_15,"{""quality"": 15}",4,4,0,{},3,3,0.0,0.25,0.0,True
+face_jpeg_low_quality_quality_5,face,jpeg_low_quality,quality_5,"{""quality"": 5}",4,3,1,"{""FACE_NONE"": 1}",1,2,0.0,0.0,0.0,True
+fingerprint_crop_keep_0.85,fingerprint,crop,keep_0.85,"{""keep_fraction"": 0.85}",4,4,0,{},3,3,0.0,0.3333333333333333,0.0,True
+fingerprint_crop_keep_0.70,fingerprint,crop,keep_0.70,"{""keep_fraction"": 0.7}",4,4,0,{},3,3,0.0,0.3333333333333333,0.0,True
+fingerprint_crop_keep_0.55,fingerprint,crop,keep_0.55,"{""keep_fraction"": 0.55}",4,4,0,{},3,3,0.0,0.5,0.0,True
+fingerprint_gaussian_noise_sigma_10,fingerprint,gaussian_noise,sigma_10,"{""grayscale"": true, ""seed"": ""derived_per_sample"", ""sigma"": 10.0}",4,3,1,"{""FP_LOW_CONTRAST"": 1}",1,2,0.0,0.5,0.0,True
+fingerprint_gaussian_noise_sigma_20,fingerprint,gaussian_noise,sigma_20,"{""grayscale"": true, ""seed"": ""derived_per_sample"", ""sigma"": 20.0}",4,3,1,"{""FP_LOW_CONTRAST"": 1}",1,2,0.0,0.0,0.0,True
+fingerprint_gaussian_noise_sigma_40,fingerprint,gaussian_noise,sigma_40,"{""grayscale"": true, ""seed"": ""derived_per_sample"", ""sigma"": 40.0}",4,2,2,"{""FP_LOW_CONTRAST"": 2}",0,1,,,,False
+fingerprint_rotation_angle_5,fingerprint,rotation,angle_5,"{""angle_degrees"": 5.0}",4,2,2,"{""FP_LOW_CONTRAST"": 2}",0,1,,,,False
+fingerprint_rotation_angle_15,fingerprint,rotation,angle_15,"{""angle_degrees"": 15.0}",4,2,2,"{""FP_LOW_CONTRAST"": 2}",0,1,,,,False
+fingerprint_rotation_angle_30,fingerprint,rotation,angle_30,"{""angle_degrees"": 30.0}",4,1,3,"{""FP_LOW_CONTRAST"": 3}",0,0,,,,False
