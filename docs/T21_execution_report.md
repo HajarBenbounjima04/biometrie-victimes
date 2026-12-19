@@ -523,3 +523,79 @@ limites. La source de vérité des chiffres expérimentaux finaux est
 - **Commit** : `feat(eval): add subgroup bias analysis where metadata exists (T21)`.
 - **État** : validé (analyse indisponible faute de métadonnées réelles,
   explicitement documentée).
+
+## T21.7 — Scénario d'attaque mono-modalité
+
+- **Objectif** : mesurer expérimentalement, pour chaque réglage de poids, le
+  taux d'acceptation par la fusion lorsqu'un attaquant possède une modalité
+  authentique de la victime (visage ou empreinte) et présente une autre
+  modalité imposteur, en regard des références genuine/genuine et
+  imposteur/imposteur. Ne jamais présenter ce résultat comme une résistance au
+  spoofing ou une mesure de liveness (absent en V1).
+- **État initial** : aucune mesure d'attaque mono-modalité n'existait ; seuls
+  les scores TEST gelés, les poids gelés `0,65 / 0,35` et le balayage DEV
+  `eval/results/fusion_sweep.csv` (21 réglages de 0 à 1 par pas de 0,05)
+  étaient disponibles.
+- **Implémentation** :
+  - `eval/single_modality_attack.py` valide le gel T21.1, charge les scores
+    `scores_test.csv` via `load_test_scores`, applique les bornes min-max
+    figées (`face ∈ [-0.12879714531549702, 0.780049906986455]`,
+    `fp ∈ [0,0.05]`) et classifie avec les seuils figés sans réétalonnage.
+  - Quatre scénarios séparés par réglage de poids : attaque visage authentique
+    + empreinte imposteur, attaque visage imposteur + empreinte authentique,
+    référence genuine/genuine (deux modalités authentiques) et référence
+    imposteur/imposteur. Les essais d'attaque croisent les scores disponibles
+    par produit cartésien (hypothèse d'indépendance, aucune nouvelle image).
+  - Acceptation = score fusionné `>= t_high` ; acceptation ou revue =
+    `>= t_low`. Sorties agrégées : `attack_single_modality.json`, `.csv`,
+    `.md`, figure `figures/attack_single_modality.png`. Aucun identifiant, score
+    brut par paire ou chemin n'est écrit.
+- **Fichiers créés** : `eval/single_modality_attack.py`,
+  `backend/tests/biometrics/test_eval_single_modality_attack.py`,
+  `eval/results/test/attack_single_modality.json`,
+  `eval/results/test/attack_single_modality.csv`,
+  `eval/results/test/attack_single_modality.md`,
+  `eval/results/test/figures/attack_single_modality.png`.
+- **Fichiers modifiés** : `eval/README.md`, `docs/T21_execution_report.md`.
+- **Commandes exécutées** :
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.single_modality_attack --scores eval/results/test/scores_test.csv --output-dir eval/results/test --figures-dir eval/results/test/figures` ;
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_single_modality_attack.py -q` depuis `backend` : `4 passed` ;
+  - `backend/.venv/Scripts/python.exe -m ruff check eval/single_modality_attack.py backend/tests/biometrics/test_eval_single_modality_attack.py` : `All checks passed!`.
+- **Résultats réels** (sources : `eval/results/test/attack_single_modality.json`, `.csv`, `.md`) :
+  - effectif : `4` échantillons TEST valides, `2` sujets, `3` paires
+    genuines, `3` paires imposteurs ; `9` essais d'attaque par scénario
+    (`3 × 3`) ;
+  - au réglage gelé (`w_face=0,65`, `w_fingerprint=0,35`) : attaque visage
+    authentique + empreinte imposteur `0/9` acceptée (`0.000000`, y compris
+    sans revue) ; attaque visage imposteur + empreinte authentique `0/9`
+    acceptée (`0.000000`) ; référence genuine/genuine `2/3` (`0.666667`) ;
+    référence imposteur/imposteur `0/3` (`0.000000`) ;
+  - balayage illustratif des poids (seuils gelés inchangés) : l'attaque visage
+    authentique n'est acceptée que pour des poids visage élevés (`0,70–0,75` :
+    `3/9 = 0.333333` ; `0,80–0,85` : `6/9 = 0.666667` ; `>= 0,90` : `9/9 =
+    1.000000`) ; l'attaque empreinte authentique n'est acceptée que pour de
+    faibles poids visage (`<= 0,45` : `6/9 = 0.666667` ; `0,50` : `2/9 =
+    0.222222` ; `>= 0,55` : `0`) ; la référence genuine est acceptée `2/3`
+    jusqu'à `w_face = 0,85` puis `3/3` à partir de `0,90` ; la référence
+    imposteur reste à `0/3` pour tous les poids ;
+  - empreintes : `attack_single_modality.json`
+    `a8ac1bf336da05ce2dcddb0ab5cc2161129c6000213f8f981c5cb7a727e57eb7`,
+    `.csv`
+    `027ba41c6908701cd09115aef0db6011b963a7c7da727a2f30f8a0aa5402c3a9c`,
+    `.md`
+    `31cbfbce2312727f58197392ed3d0f34af61d03b07c2fb3586701c2259d30e26`,
+    figure
+    `6046d232a053e635e49fc6d65575bc6a27b0624c769e6224d8869bc26b467ad4`.
+- **Tests** : `backend/tests/biometrics/test_eval_single_modality_attack.py`
+  couvre les 21 réglages de poids, les bornes inclusives des zones, la
+  séparation attaques/références et l'absence d'identifiants dans les sorties
+  agrégées.
+- **Limites** : simulation au niveau des scores par produit cartésien
+  (indépendance supposée, pas d'acquisition d'image d'attaque) ; aucune mesure
+  de spoofing physique ni de liveness (absent V1) ; effectif TEST très faible
+  (4 échantillons, 2 sujets) sans valeur statistique ; les seuils sont ceux du
+  gel pour tous les poids, le balayage est illustratif et seul `0,65 / 0,35`
+  fait foi ; `t_low` et `t_high` sont distants d'une ULP, la zone REVIEW est
+  donc quasi inexistante.
+- **Commit** : `feat(eval): add single-modality attacker scenario measurement (T21)`.
+- **État** : validé.

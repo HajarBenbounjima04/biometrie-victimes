@@ -1,0 +1,1144 @@
+{
+  "attack_trials_per_scenario": 9,
+  "delta": 0.05,
+  "frozen": true,
+  "frozen_weight_summary": {
+    "scenarios": {
+      "attack_face_genuine_fingerprint_impostor": {
+        "accept_count": 0,
+        "accept_or_review_rate": 0.0,
+        "accept_rate": 0.0,
+        "max_fused_score": 0.43153053276626707,
+        "mean_fused_score": 0.37137180838585326,
+        "min_fused_score": 0.32779972739702623,
+        "reject_count": 9,
+        "review_count": 0,
+        "trials": 9
+      },
+      "attack_face_impostor_fingerprint_genuine": {
+        "accept_count": 0,
+        "accept_or_review_rate": 0.0,
+        "accept_rate": 0.0,
+        "max_fused_score": 0.3769121153674624,
+        "mean_fused_score": 0.25211772223803003,
+        "min_fused_score": 0.04055400079103736,
+        "reject_count": 9,
+        "review_count": 0,
+        "trials": 9
+      },
+      "reference_genuine_both": {
+        "accept_count": 2,
+        "accept_or_review_rate": 0.6666666666666666,
+        "accept_rate": 0.6666666666666666,
+        "max_fused_score": 0.694030532766267,
+        "mean_fused_score": 0.5463718083858532,
+        "min_fused_score": 0.32779972739702623,
+        "reject_count": 1,
+        "review_count": 0,
+        "trials": 3
+      },
+      "reference_impostor_both": {
+        "accept_count": 0,
+        "accept_or_review_rate": 0.0,
+        "accept_rate": 0.0,
+        "max_fused_score": 0.11441211536746244,
+        "mean_fused_score": 0.07711772223803003,
+        "min_fused_score": 0.04055400079103736,
+        "reject_count": 3,
+        "review_count": 0,
+        "trials": 3
+      }
+    },
+    "w_face": 0.65,
+    "w_fingerprint": 0.35
+  },
+  "frozen_weights": {
+    "face": 0.65,
+    "fingerprint": 0.35
+  },
+  "fusion_version": "dev-tuned-2026-12-18",
+  "genuine_pairs": 3,
+  "impostor_pairs": 3,
+  "limitations": [
+    "Mesure expérimentale au niveau des scores par produit cartésien : hypothèse d'indépendance entre score visage et score empreinte, sans nouvelle acquisition d'images.",
+    "Ne simule pas une attaque de présentation physique ni le spoofing : aucun mécanisme de liveness n'est implémenté en V1.",
+    "Effectif TEST très faible (4 échantillons valides, 2 sujets, 3 paires genuines, 3 paires imposteurs) : taux observés grossiers, sans valeur statistique ni intervalle de confiance.",
+    "Les seuils figés sont conservés pour tous les réglages de poids ; l'analyse des poids est illustrative et ne réétalonne rien. Seul le réglage gelé (0,65 / 0,35) fait foi.",
+    "Les normes min-max sont celles du gel T21.1 (bornes DEV) et aucune modalité n'est absente : le mode fusion est BOTH."
+  ],
+  "normalization_bounds": {
+    "face": {
+      "max": 0.780049906986455,
+      "min": -0.12879714531549702
+    },
+    "fingerprint": {
+      "max": 0.05,
+      "min": 0.0
+    }
+  },
+  "sample_count": 4,
+  "scenario_definitions": {
+    "attack_face_genuine_fingerprint_impostor": "Score visage d'une paire genuine croisé avec un score d'empreinte d'une paire imposteur.",
+    "attack_face_impostor_fingerprint_genuine": "Score visage d'une paire imposteur croisé avec un score d'empreinte d'une paire genuine.",
+    "reference_genuine_both": "Paires TEST genuine/genuine originales (deux modalités authentiques).",
+    "reference_impostor_both": "Paires TEST imposteur/imposteur originales (deux modalités imposteurs)."
+  },
+  "seed": 42,
+  "split": "test",
+  "subjects": 2,
+  "t_high": 0.4351748722883717,
+  "t_low": 0.43517487228837165,
+  "thresholds_version": "dev-calibrated-2026-12-18",
+  "weight_settings": [
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.0,
+          "mean_fused_score": 0.0,
+          "min_fused_score": 0.0,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7499999999999999,
+          "mean_fused_score": 0.4999999999999999,
+          "min_fused_score": 0.0,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7499999999999999,
+          "mean_fused_score": 0.49999999999999994,
+          "min_fused_score": 0.0,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.0,
+          "mean_fused_score": 0.0,
+          "min_fused_score": 0.0,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.0,
+      "w_fingerprint": 1.0
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.033194656366635926,
+          "mean_fused_score": 0.028567062183527177,
+          "min_fused_score": 0.025215363645925096,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7213009319513431,
+          "mean_fused_score": 0.48093213247984834,
+          "min_fused_score": 0.003119538522387489,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7456946563666358,
+          "mean_fused_score": 0.5035670621835271,
+          "min_fused_score": 0.025215363645925096,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.008800931951343264,
+          "mean_fused_score": 0.005932132479848464,
+          "min_fused_score": 0.003119538522387489,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.05,
+      "w_fingerprint": 0.95
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.06638931273327185,
+          "mean_fused_score": 0.057134124367054354,
+          "min_fused_score": 0.05043072729185019,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6926018639026864,
+          "mean_fused_score": 0.46186426495969685,
+          "min_fused_score": 0.006239077044774978,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7413893127332718,
+          "mean_fused_score": 0.5071341243670543,
+          "min_fused_score": 0.05043072729185019,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.01760186390268653,
+          "mean_fused_score": 0.011864264959696927,
+          "min_fused_score": 0.006239077044774978,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.1,
+      "w_fingerprint": 0.9
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.09958396909990778,
+          "mean_fused_score": 0.08570118655058151,
+          "min_fused_score": 0.07564609093777527,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6639027958540297,
+          "mean_fused_score": 0.4427963974395453,
+          "min_fused_score": 0.009358615567162467,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7370839690999076,
+          "mean_fused_score": 0.5107011865505814,
+          "min_fused_score": 0.07564609093777527,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.026402795854029795,
+          "mean_fused_score": 0.01779639743954539,
+          "min_fused_score": 0.009358615567162467,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.15,
+      "w_fingerprint": 0.85
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.1327786254665437,
+          "mean_fused_score": 0.11426824873410871,
+          "min_fused_score": 0.10086145458370038,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.635203727805373,
+          "mean_fused_score": 0.42372852991939386,
+          "min_fused_score": 0.012478154089549956,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7327786254665437,
+          "mean_fused_score": 0.5142682487341087,
+          "min_fused_score": 0.10086145458370038,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.03520372780537306,
+          "mean_fused_score": 0.023728529919393854,
+          "min_fused_score": 0.012478154089549956,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.2,
+      "w_fingerprint": 0.8
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.16597328183317964,
+          "mean_fused_score": 0.14283531091763585,
+          "min_fused_score": 0.12607681822962546,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6065046597567162,
+          "mean_fused_score": 0.40466066239924225,
+          "min_fused_score": 0.015597692611937445,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7284732818331795,
+          "mean_fused_score": 0.5178353109176358,
+          "min_fused_score": 0.12607681822962546,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.04400465975671632,
+          "mean_fused_score": 0.02966066239924232,
+          "min_fused_score": 0.015597692611937445,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.25,
+      "w_fingerprint": 0.75
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.19916793819981557,
+          "mean_fused_score": 0.17140237310116302,
+          "min_fused_score": 0.15129218187555055,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.5778055917080595,
+          "mean_fused_score": 0.3855927948790907,
+          "min_fused_score": 0.018717231134324934,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7241679381998155,
+          "mean_fused_score": 0.521402373101163,
+          "min_fused_score": 0.15129218187555055,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.05280559170805959,
+          "mean_fused_score": 0.03559279487909078,
+          "min_fused_score": 0.018717231134324934,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.3,
+      "w_fingerprint": 0.7
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.23236259456645147,
+          "mean_fused_score": 0.19996943528469022,
+          "min_fused_score": 0.17650754552147563,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.5491065236594028,
+          "mean_fused_score": 0.36652492735893927,
+          "min_fused_score": 0.021836769656712423,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7198625945664514,
+          "mean_fused_score": 0.5249694352846902,
+          "min_fused_score": 0.17650754552147563,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.06160652365940285,
+          "mean_fused_score": 0.04152492735893925,
+          "min_fused_score": 0.021836769656712423,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.35,
+      "w_fingerprint": 0.65
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.2655572509330874,
+          "mean_fused_score": 0.22853649746821741,
+          "min_fused_score": 0.20172290916740077,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.520407455610746,
+          "mean_fused_score": 0.34745705983878766,
+          "min_fused_score": 0.024956308179099912,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7155572509330873,
+          "mean_fused_score": 0.5285364974682173,
+          "min_fused_score": 0.20172290916740077,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.07040745561074611,
+          "mean_fused_score": 0.04745705983878771,
+          "min_fused_score": 0.024956308179099912,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.4,
+      "w_fingerprint": 0.6
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.29875190729972334,
+          "mean_fused_score": 0.2571035596517446,
+          "min_fused_score": 0.22693827281332585,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.49170838756208934,
+          "mean_fused_score": 0.32838919231863617,
+          "min_fused_score": 0.0280758467014874,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7112519072997233,
+          "mean_fused_score": 0.5321035596517446,
+          "min_fused_score": 0.22693827281332585,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.07920838756208938,
+          "mean_fused_score": 0.053389192318636175,
+          "min_fused_score": 0.0280758467014874,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.45,
+      "w_fingerprint": 0.55
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.3319465636663593,
+          "mean_fused_score": 0.2856706218352717,
+          "min_fused_score": 0.25215363645925093,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.2222222222222222,
+          "accept_rate": 0.2222222222222222,
+          "max_fused_score": 0.4630093195134326,
+          "mean_fused_score": 0.30932132479848456,
+          "min_fused_score": 0.03119538522387489,
+          "reject_count": 7,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7069465636663592,
+          "mean_fused_score": 0.5356706218352717,
+          "min_fused_score": 0.25215363645925093,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.08800931951343265,
+          "mean_fused_score": 0.05932132479848464,
+          "min_fused_score": 0.03119538522387489,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.5,
+      "w_fingerprint": 0.5
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.3651412200329952,
+          "mean_fused_score": 0.314237684018799,
+          "min_fused_score": 0.27736900010517607,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.43431025146477586,
+          "mean_fused_score": 0.29025345727833307,
+          "min_fused_score": 0.03431492374626238,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.7026412200329952,
+          "mean_fused_score": 0.5392376840187989,
+          "min_fused_score": 0.27736900010517607,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.09681025146477591,
+          "mean_fused_score": 0.06525345727833311,
+          "min_fused_score": 0.03431492374626238,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.55,
+      "w_fingerprint": 0.45
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.39833587639963114,
+          "mean_fused_score": 0.34280474620232604,
+          "min_fused_score": 0.3025843637511011,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.4056111834161192,
+          "mean_fused_score": 0.2711855897581816,
+          "min_fused_score": 0.03743446226864987,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6983358763996311,
+          "mean_fused_score": 0.5428047462023261,
+          "min_fused_score": 0.3025843637511011,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.10561118341611918,
+          "mean_fused_score": 0.07118558975818157,
+          "min_fused_score": 0.03743446226864987,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.6,
+      "w_fingerprint": 0.4
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.43153053276626707,
+          "mean_fused_score": 0.37137180838585326,
+          "min_fused_score": 0.32779972739702623,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.3769121153674624,
+          "mean_fused_score": 0.25211772223803003,
+          "min_fused_score": 0.04055400079103736,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.694030532766267,
+          "mean_fused_score": 0.5463718083858532,
+          "min_fused_score": 0.32779972739702623,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.11441211536746244,
+          "mean_fused_score": 0.07711772223803003,
+          "min_fused_score": 0.04055400079103736,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.65,
+      "w_fingerprint": 0.35
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 3,
+          "accept_or_review_rate": 0.3333333333333333,
+          "accept_rate": 0.3333333333333333,
+          "max_fused_score": 0.46472518913290295,
+          "mean_fused_score": 0.39993887056938043,
+          "min_fused_score": 0.35301509104295126,
+          "reject_count": 6,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.34821304731880565,
+          "mean_fused_score": 0.23304985471787842,
+          "min_fused_score": 0.043673539313424846,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6897251891329029,
+          "mean_fused_score": 0.5499388705693803,
+          "min_fused_score": 0.35301509104295126,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.1232130473188057,
+          "mean_fused_score": 0.0830498547178785,
+          "min_fused_score": 0.043673539313424846,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.7,
+      "w_fingerprint": 0.3
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 3,
+          "accept_or_review_rate": 0.3333333333333333,
+          "accept_rate": 0.3333333333333333,
+          "max_fused_score": 0.49791984549953894,
+          "mean_fused_score": 0.4285059327529076,
+          "min_fused_score": 0.3782304546888764,
+          "reject_count": 6,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.3195139792701489,
+          "mean_fused_score": 0.21398198719772696,
+          "min_fused_score": 0.04679307783581234,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6854198454995389,
+          "mean_fused_score": 0.5535059327529076,
+          "min_fused_score": 0.3782304546888764,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.13201397927014896,
+          "mean_fused_score": 0.08898198719772694,
+          "min_fused_score": 0.04679307783581234,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.75,
+      "w_fingerprint": 0.25
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.5311145018661748,
+          "mean_fused_score": 0.45707299493643483,
+          "min_fused_score": 0.40344581833480153,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.2908149112214922,
+          "mean_fused_score": 0.1949141196775754,
+          "min_fused_score": 0.049912616358199824,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6811145018661748,
+          "mean_fused_score": 0.5570729949364348,
+          "min_fused_score": 0.40344581833480153,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.14081491122149223,
+          "mean_fused_score": 0.09491411967757542,
+          "min_fused_score": 0.049912616358199824,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.8,
+      "w_fingerprint": 0.2
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 6,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.5643091582328108,
+          "mean_fused_score": 0.48564005711996194,
+          "min_fused_score": 0.42866118198072656,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.2621158431728355,
+          "mean_fused_score": 0.1758462521574239,
+          "min_fused_score": 0.05303215488058731,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 2,
+          "accept_or_review_rate": 0.6666666666666666,
+          "accept_rate": 0.6666666666666666,
+          "max_fused_score": 0.6768091582328107,
+          "mean_fused_score": 0.5606400571199619,
+          "min_fused_score": 0.42866118198072656,
+          "reject_count": 1,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.1496158431728355,
+          "mean_fused_score": 0.10084625215742388,
+          "min_fused_score": 0.05303215488058731,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.85,
+      "w_fingerprint": 0.15
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 9,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.5975038145994467,
+          "mean_fused_score": 0.5142071193034892,
+          "min_fused_score": 0.4538765456266517,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.23341677512417874,
+          "mean_fused_score": 0.15677838463727234,
+          "min_fused_score": 0.0561516934029748,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 3,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.6725038145994466,
+          "mean_fused_score": 0.5642071193034891,
+          "min_fused_score": 0.4538765456266517,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.15841677512417876,
+          "mean_fused_score": 0.10677838463727235,
+          "min_fused_score": 0.0561516934029748,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.9,
+      "w_fingerprint": 0.1
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 9,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.6306984709660826,
+          "mean_fused_score": 0.5427741814870163,
+          "min_fused_score": 0.4790919092725767,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.20471770707552203,
+          "mean_fused_score": 0.1377105171171208,
+          "min_fused_score": 0.05927123192536229,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 3,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.6681984709660825,
+          "mean_fused_score": 0.5677741814870162,
+          "min_fused_score": 0.4790919092725767,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.16721770707552203,
+          "mean_fused_score": 0.11271051711712081,
+          "min_fused_score": 0.05927123192536229,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 0.95,
+      "w_fingerprint": 0.05
+    },
+    {
+      "scenarios": {
+        "attack_face_genuine_fingerprint_impostor": {
+          "accept_count": 9,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.6638931273327185,
+          "mean_fused_score": 0.5713412436705434,
+          "min_fused_score": 0.5043072729185019,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 9
+        },
+        "attack_face_impostor_fingerprint_genuine": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.1760186390268653,
+          "mean_fused_score": 0.11864264959696927,
+          "min_fused_score": 0.06239077044774978,
+          "reject_count": 9,
+          "review_count": 0,
+          "trials": 9
+        },
+        "reference_genuine_both": {
+          "accept_count": 3,
+          "accept_or_review_rate": 1.0,
+          "accept_rate": 1.0,
+          "max_fused_score": 0.6638931273327185,
+          "mean_fused_score": 0.5713412436705435,
+          "min_fused_score": 0.5043072729185019,
+          "reject_count": 0,
+          "review_count": 0,
+          "trials": 3
+        },
+        "reference_impostor_both": {
+          "accept_count": 0,
+          "accept_or_review_rate": 0.0,
+          "accept_rate": 0.0,
+          "max_fused_score": 0.1760186390268653,
+          "mean_fused_score": 0.11864264959696928,
+          "min_fused_score": 0.06239077044774978,
+          "reject_count": 3,
+          "review_count": 0,
+          "trials": 3
+        }
+      },
+      "w_face": 1.0,
+      "w_fingerprint": 0.0
+    }
+  ]
+}

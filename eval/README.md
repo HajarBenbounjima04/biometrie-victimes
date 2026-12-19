@@ -246,6 +246,23 @@ Le rapport agrégé `bias.json` / `bias.md` inventorie les colonnes réellement
 présentes. Sans métadonnées démographiques réelles, il l'écrit explicitement :
 l'absence de données ne démontre pas l'absence de biais.
 
+## Scénario d'attaque mono-modalité
+
+L'expérience T21.7 mesure, au niveau des scores TEST gelés, un attaquant qui
+possède une modalité authentique de la victime et une modalité imposteur, ainsi
+que les références genuine/genuine et imposteur/imposteur :
+
+```powershell
+python -m eval.single_modality_attack --scores eval/results/test/scores_test.csv --output-dir eval/results/test --figures-dir eval/results/test/figures
+```
+
+Le script applique les bornes min-max et les seuils du gel T21.1 sans les
+modifier, puis analyse tous les réglages de poids de 0 à 1 par pas de 0,05.
+Les sorties agrégées `attack_single_modality.json`, `.csv`, `.md` et la figure
+`figures/attack_single_modality.png` ne contiennent aucune identité. Il s'agit
+d'une simulation de scores (produit cartésien, hypothèse d'indépendance), pas
+d'une attaque de présentation : le liveness n'est pas implémenté en V1.
+
 ## Validation API, confidentialité et latence
 
 La validation API T21.5 s'exécute dans un processus dédié (elle refuse de
