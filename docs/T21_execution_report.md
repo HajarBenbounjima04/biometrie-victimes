@@ -665,3 +665,21 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   ni de conformité n'est tirée.
 - **Commit** : `docs(evaluation): add final evaluation report with results and limitations (T21)`.
 - **État** : validé.
+
+## T21.9 — Revue finale, contrôles CI et PR
+
+- **Objectif** : relire l'ensemble du lot T21, exécuter les contrôles CI réels, vérifier l'absence de données sensibles dans les sorties versionnées et ouvrir la PR vers `main` sans fusion automatique, avec relecture M2.
+- **Revue du lot** :
+  - les étapes TEST sont exécutées uniquement avec les configurations gelées T21.1 (`validate_frozen_configs`) ; aucun script de réglage n'est appelé sur TEST ;
+  - les sorties `eval/results/test/` sont agrégées (métriques, compteurs, JSON/Markdown/figures) et ne contiennent ni image, ni gabarit, ni embedding, ni identité, ni chemin d'image, ni score brut ;
+  - `scores_test.csv` reste ignoré par Git et les fichiers ignorés locaux (`.env`, `eval/subjects.csv`, cache, `scores_test.csv`) ne sont pas suivis ;
+  - aucune modification de `main`, aucun force push et aucune réécriture de tag ; les tags `eval-freeze` et `eval-freeze-dev-calibrated-2026-12-18` restent intacts.
+- **Contrôles CI réels exécutés** (depuis la racine sauf mention) :
+  - `backend/.venv/Scripts/ruff.exe check backend/app` : `All checks passed!` ;
+  - vérification Ruff ciblée des nouveaux scripts/tests (`eval/*.py` concernés et `backend/tests/biometrics/test_eval_*.py`) : `All checks passed!` (les scripts historiques `eval/spikes/` ne font pas partie du périmètre CI) ;
+  - `backend/.venv/Scripts/bandit.exe -r backend/app -ll` : aucun problème moyen ou haut (`No issues identified` dans la sortie filtrée `-ll`) ;
+  - depuis `backend`, `PYTHONPATH=. .venv/Scripts/python.exe -m pytest -q` : `506 passed, 5 skipped, 3 warnings` (les 5 skips sont les tests de modèle visage conditionnés par `FACE_MODEL_TESTS=1`).
+- **Nettoyage et contrôle des artefacts** : arbre de travail propre avant le commit ; `git diff --check origin/main...HEAD` sans erreur ; aucun fichier de score brut, image d'entrée, manifeste réel ou gabarit dans les fichiers suivis ajoutés par la branche ; les sorties TEST versionnées sont uniquement les agrégats et figures attendus.
+- **PR** : PR #49 ouverte depuis `feat/T21-final-evaluation` vers `main` (<https://github.com/HajarBenbounjima04/biometrie-victimes/pull/49>) ; relecture demandée à M2 (Visage & API / validation d'entrées) dans la description ; aucune fusion automatique effectuée.
+- **Commit** : `chore(eval): final cleanup of results and figures (T21)`.
+- **État** : contrôles verts, PR ouverte en attente de revue.
