@@ -683,3 +683,47 @@ limites. La source de vérité des chiffres expérimentaux finaux est
 - **PR** : PR #49 ouverte depuis `feat/T21-final-evaluation` vers `main` (<https://github.com/HajarBenbounjima04/biometrie-victimes/pull/49>) ; relecture demandée à M2 (Visage & API / validation d'entrées) dans la description ; aucune fusion automatique effectuée.
 - **Commit** : `chore(eval): final cleanup of results and figures (T21)`.
 - **État** : contrôles verts, PR ouverte en attente de revue.
+
+## T21.10 — Préparation orale et synthèse finale
+
+- **Objectif** : produire une préparation orale de 16 réponses sourcées sur le
+  code et les résultats réels, puis clôturer la documentation continue T21.
+- **Fichier créé** : `docs/T21_oral_preparation.md` (SHA-256
+  `1e91c53fbf19c3389fd70aa31940428123dc9850320480e07ebb40f869a0d6d2`).
+- **Contenu des 16 réponses** :
+  1. pipeline visage (InsightFace `buffalo_l`, ArcFace 512-d, cosinus, qualité) ;
+  2. empreinte (contrôle qualité, SIFT + RANSAC retenu, minuties prototype
+     écarté, coût d'extraction) ;
+  3. normalisation min-max bornée et fusion pondérée, mono-modalité sans poids ;
+  4. choix des poids `0,65/0,35` sur `dev` uniquement (`78` paires) ;
+  5. refus structurel de tout réglage sur TEST après gel SHA-256 ;
+  6. seuils gelés, cibles effectives issues des résolutions empiriques, zone
+     REVIEW limitée à une ULP et `delta` provisoire ;
+  7. résultats 1:1 TEST (`4` échantillons, `2` sujets, `3/3` paires, EER, AUC,
+     FAR/FRR), absence d'intervalles de confiance ;
+  8. absence de gain de fusion démontré sur TEST et prudence sur les sujets
+     chimériques ;
+  9. identification 1:N indisponible faute d'effectif ;
+  10. robustesse (`22` conditions, `10` sans EER, SOCOFing absent, dégradations
+      synthétiques) ;
+  11. biais/équité (aucune métadonnée réelle, absence de données ≠ absence de
+      biais) ;
+  12. scénario d'attaque mono-modalité au niveau des scores (`0/9` pour les deux
+      attaques au gel, références `2/3` et `0/3`, aucune mesure de liveness) ;
+  13. validation API (`28` sondes, `16/16` cohérence, `0` fuite, latences
+      mono-modales sous cibles, profil bimodal informatif hors cible, limites
+      `TestClient` et références synthétiques) ;
+  14. protections (RBAC, défi ECDSA, chiffrement AES-256-GCM par DEK, HMAC des
+      décisions, limites V1) ;
+  15. limites principales et conclusions interdites ;
+  16. perspectives V2 prioritaires (données, calibration, 1:N, liveness,
+      robustesse, optimisation empreinte/réseau réel, industrialisation).
+- **Vérification** : les chiffres cités sont issus de
+  `eval/results/test/summary.json` ; le document ne contient ni identité, ni
+  image, ni gabarit, ni chemin de données.
+- **Commandes exécutées** : `sha256sum docs/T21_oral_preparation.md` ;
+  `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_summary.py -q`
+  depuis `backend` : `6 passed` ; `git diff --check`.
+- **Commit** : `docs(eval): add T21 oral preparation guide and final report synthesis (T21)`.
+- **État final** : T21.1 à T21.10 documentés, tests/contrôles CI verts, PR #49
+  ouverte vers `main` avec relecture M2 demandée et **sans fusion automatique**.
