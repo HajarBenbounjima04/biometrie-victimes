@@ -1,4 +1,4 @@
-"""Reproducible orchestration of the development evaluation pipeline."""
+"""Reproducible orchestration of development and frozen test evaluation."""
 
 from __future__ import annotations
 
@@ -17,8 +17,18 @@ from pathlib import Path
 
 try:
     from eval.config import PROJECT_ROOT, RESULTS_DIR, SEED
-except ImportError:
+    from eval.freeze_guard import (
+        FUSION_CONFIG_PATH,
+        THRESHOLDS_CONFIG_PATH,
+        validate_frozen_configs,
+    )
+except ImportError:  # pragma: no cover
     from config import PROJECT_ROOT, RESULTS_DIR, SEED
+    from freeze_guard import (
+        FUSION_CONFIG_PATH,
+        THRESHOLDS_CONFIG_PATH,
+        validate_frozen_configs,
+    )
 
 ENV_PACKAGES = (
     "fastapi",
@@ -40,6 +50,7 @@ class RunAllResult:
     csv_sha256: dict[str, str]
     env_path: Path
     summary_path: Path
+    artifacts_sha256: dict[str, str]
 
 
 def _run_stage(command: Sequence[str], cwd: Path) -> None:
@@ -60,12 +71,68 @@ def _stage_commands(split: str) -> list[list[str]]:
     ]
 
 
-def _csv_sha256(path: Path) -> str:
+def _test_stage_commands(test_results_dir: Path) -> list[list[str]]:
+    """Étapes TEST figées : aucune étape de réglage ni de calibration."""
+    scores_path = test_results_dir / "scores_test.csv"
+    stages = (
+        (
+            "eval.compute_scores",
+            ["--split", "test", "--results-dir", str(test_results_dir)],
+        ),
+        (
+            "eval.plots",
+            [
+                "--split",
+                "test",
+                "--scores",
+                str(scores_path),
+                "--figures-dir",
+                str(test_results_dir / "figures"),
+                "--frozen",
+            ],
+        ),
+        (
+            "eval.identification",
+            [
+                "--split",
+                "test",
+                "--scores",
+                str(scores_path),
+                "--thresholds",
+                str(THRESHOLDS_CONFIG_PATH),
+                "--output",
+                str(test_results_dir / "identification_test.json"),
+                "--frozen",
+            ],
+        ),
+        (
+            "eval.test_evaluation",
+            [
+                "--split",
+                "test",
+                "--scores",
+                str(scores_path),
+                "--output",
+                str(test_results_dir / "metrics_test.json"),
+            ],
+        ),
+    )
+    return [
+        [sys.executable, "-m", module, *arguments]
+        for module, arguments in stages
+    ]
+
+
+def _file_sha256(path: Path) -> str:
     digest = hashlib.sha256()
-    with path.open("rb") as csv_file:
-        for chunk in iter(lambda: csv_file.read(1024 * 1024), b""):
+    with path.open("rb") as input_file:
+        for chunk in iter(lambda: input_file.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def _csv_sha256(path: Path) -> str:
+    return _file_sha256(path)
 
 
 def _environment_text() -> str:
@@ -107,45 +174,89 @@ def _atomic_write(path: Path, content: str) -> None:
 def run_all(
     split: str,
     *,
+    frozen: bool = False,
     stage_runner: StageRunner | None = None,
 ) -> RunAllResult:
-    """Run all development stages sequentially and record reproducibility data."""
-    if split != "dev":
-        raise ValueError(
-            "T18.9 prend en charge uniquement 'dev'; "
-            "le mode 'test --frozen' est réservé à T21."
+    """Run development stages or the frozen TEST evaluation without retuning."""
+    if split == "dev":
+        if frozen:
+            raise ValueError("L'option --frozen est réservée au split test.")
+        results_dir = Path(RESULTS_DIR)
+        commands = _stage_commands(split)
+        expected_csv = (
+            results_dir / "scores_dev.csv",
+            results_dir / "fusion_sweep.csv",
         )
-
-    runner = stage_runner or _run_stage
-    commands = _stage_commands(split)
-    for command in commands:
-        runner(command, PROJECT_ROOT)
-
-    csv_paths = (
-        RESULTS_DIR / f"scores_{split}.csv",
-        RESULTS_DIR / "fusion_sweep.csv",
-    )
-    csv_sha256 = {
-        path.name: _csv_sha256(path)
-        for path in csv_paths
-    }
-
-    env_path = RESULTS_DIR / "env.txt"
-    summary_path = RESULTS_DIR / "summary.json"
-    _atomic_write(env_path, _environment_text())
-    summary = {
-        "split": split,
-        "seed": SEED,
-        "stages": [
+        summary_path = results_dir / "summary.json"
+        env_path = results_dir / "env.txt"
+        stage_names = [
             "compute_scores",
             "tune_fusion",
             "calibrate_thresholds",
             "plots",
             "identification",
-        ],
+        ]
+        artifacts: tuple[Path, ...] = expected_csv
+    elif split == "test":
+        if not frozen:
+            raise ValueError(
+                "Le mode TEST sans --frozen est réservé à T21."
+            )
+        validate_frozen_configs(
+            fusion_path=FUSION_CONFIG_PATH,
+            thresholds_path=THRESHOLDS_CONFIG_PATH,
+        )
+        results_dir = Path(RESULTS_DIR) / "test"
+        commands = _test_stage_commands(results_dir)
+        expected_csv = (results_dir / "scores_test.csv",)
+        summary_path = results_dir / "run_summary.json"
+        env_path = results_dir / "env.txt"
+        stage_names = [
+            "compute_scores",
+            "plots",
+            "identification",
+            "test_evaluation",
+        ]
+        artifacts = (
+            results_dir / "scores_test.csv",
+            results_dir / "exclusions_test.json",
+            results_dir / "metrics_test.json",
+            results_dir / "identification_test.json",
+            results_dir / "figures" / "roc_test.png",
+            results_dir / "figures" / "det_test.png",
+            results_dir / "figures" / "far_frr_threshold_test.png",
+        )
+    else:
+        raise ValueError(f"Split inconnu : {split}.")
+
+    runner = stage_runner or _run_stage
+    for command in commands:
+        runner(command, PROJECT_ROOT)
+
+    csv_sha256 = {
+        path.name: _csv_sha256(path)
+        for path in expected_csv
+    }
+    artifacts_sha256 = {
+        path.relative_to(results_dir).as_posix(): _csv_sha256(path)
+        for path in artifacts
+    }
+
+    _atomic_write(env_path, _environment_text())
+    summary: dict[str, object] = {
+        "split": split,
+        "seed": SEED,
+        "frozen": frozen,
+        "stages": stage_names,
         "csv_sha256": csv_sha256,
+        "artifacts_sha256": artifacts_sha256,
         "environment_file": env_path.name,
     }
+    if split == "test":
+        summary["config_sha256"] = {
+            "fusion.json": _file_sha256(FUSION_CONFIG_PATH),
+            "thresholds.json": _file_sha256(THRESHOLDS_CONFIG_PATH),
+        }
     _atomic_write(
         summary_path,
         json.dumps(summary, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
@@ -157,20 +268,30 @@ def run_all(
         csv_sha256=csv_sha256,
         env_path=env_path,
         summary_path=summary_path,
+        artifacts_sha256=artifacts_sha256,
     )
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(
-        description="Lance l'évaluation reproductible du split de développement."
+        description="Lance l'évaluation reproductible d'un split biométrique."
     )
-    parser.add_argument("--split", choices=("dev",), required=True)
+    parser.add_argument("--split", choices=("dev", "test"), required=True)
+    parser.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Exécute TEST avec les paramètres gelés, sans réglage ni calibration.",
+    )
     args = parser.parse_args()
 
-    result = run_all(args.split)
+    result = run_all(args.split, frozen=args.frozen)
     print(f"Évaluation {result.split} terminée.")
     for csv_name, digest in result.csv_sha256.items():
         print(f"SHA-256 {csv_name}: {digest}")
+    for artifact_name, digest in result.artifacts_sha256.items():
+        if artifact_name in result.csv_sha256:
+            continue
+        print(f"SHA-256 {artifact_name}: {digest}")
     print(f"Environnement : {result.env_path}")
     print(f"Résumé : {result.summary_path}")
 

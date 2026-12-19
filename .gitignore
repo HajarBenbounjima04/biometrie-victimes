@@ -48,6 +48,8 @@ eval/data/
 eval/cache/
 eval/subjects.csv
 eval/results/scores_*.csv
+eval/results/**/scores_*.csv
+eval/results/**/cache/
 *.onnx
 
 # Tests et couverture

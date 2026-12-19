@@ -190,10 +190,22 @@ python -m eval.run_all --split dev
 Le runner lance le calcul des scores, le réglage de fusion, le calibrage des
 seuils, les courbes et l'identification dans des processus séparés, puis écrit
 les versions d'environnement dans `eval/results/env.txt` et les empreintes
-SHA-256 des CSV dans `eval/results/summary.json`. En cas de succès, relancer la
-commande et comparer les empreintes SHA-256 affichées; le résumé est réécrit à
-chaque exécution. Le runner accepte actuellement uniquement `dev`;
-`--split test --frozen` est réservé à T21.
+SHA-256 des CSV dans `eval/results/summary.json`.
+
+Le mode d'évaluation finale, sans aucun réglage ni calibration, est :
+
+```powershell
+python -m eval.run_all --split test --frozen
+```
+
+Il vérifie d'abord les empreintes SHA-256 exactes de `fusion.json` et
+`thresholds.json` par rapport au gel T21.1, puis exécute uniquement le calcul
+des scores, les courbes, l'identification et les métriques de vérification
+dans `eval/results/test/`. Le résumé `run_summary.json` et `env.txt` sont
+réécrits à chaque exécution ; relancer la commande et comparer les empreintes
+des scores, exclusions, métriques, identification et figures pour vérifier la
+reproductibilité. Sans `--frozen` sur `test`, ou avec `--frozen` sur `dev`, le
+runner refuse l'exécution. Le CSV `scores_test.csv` reste ignoré par Git.
 
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir

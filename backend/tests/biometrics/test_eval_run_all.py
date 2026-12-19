@@ -102,3 +102,110 @@ def test_run_all_fails_if_a_stage_does_not_create_expected_csv(
         run_all("dev", stage_runner=lambda command, cwd: None)
 
     assert not (tmp_path / "summary.json").exists()
+
+
+def _fake_test_stage_runner(commands: list[list[str]]):
+    def run_stage(command: list[str], cwd: Path) -> None:
+        commands.append(list(command))
+        module = command[2]
+        test_dir = runner_module.RESULTS_DIR / "test"
+        test_dir.mkdir(parents=True, exist_ok=True)
+        if module == "eval.compute_scores":
+            (test_dir / "scores_test.csv").write_bytes(b"fixture-test-scores\n")
+            (test_dir / "exclusions_test.json").write_text(
+                '{"excluded_samples": 0}\n', encoding="utf-8"
+            )
+        elif module == "eval.plots":
+            figures_dir = test_dir / "figures"
+            figures_dir.mkdir(parents=True, exist_ok=True)
+            for name in ("roc_test.png", "det_test.png", "far_frr_threshold_test.png"):
+                (figures_dir / name).write_bytes(b"fixture-figure\n")
+        elif module == "eval.identification":
+            (test_dir / "identification_test.json").write_text(
+                '{"available": true, "cmc": {"rank_1": 1.0}}\n', encoding="utf-8"
+            )
+        elif module == "eval.test_evaluation":
+            (test_dir / "metrics_test.json").write_text(
+                '{"frozen": true}\n', encoding="utf-8"
+            )
+
+    return run_stage
+
+
+def test_run_all_test_frozen_runs_only_non_tuning_stages_and_records_hashes(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner_module, "RESULTS_DIR", tmp_path)
+    commands: list[list[str]] = []
+    stage_runner = _fake_test_stage_runner(commands)
+
+    first = run_all("test", frozen=True, stage_runner=stage_runner)
+    second = run_all("test", frozen=True, stage_runner=stage_runner)
+
+    modules = [command[2] for command in commands[:4]]
+    assert modules == [
+        "eval.compute_scores",
+        "eval.plots",
+        "eval.identification",
+        "eval.test_evaluation",
+    ]
+    assert "eval.tune_fusion" not in modules
+    assert "eval.calibrate_thresholds" not in modules
+    assert all(
+        command[command.index("--split") + 1] == "test" for command in commands[:4]
+    )
+    assert first.summary_path == tmp_path / "test" / "run_summary.json"
+    assert first.env_path == tmp_path / "test" / "env.txt"
+    assert first.artifacts_sha256 == second.artifacts_sha256
+    assert first.summary_path.read_text(encoding="utf-8") == second.summary_path.read_text(
+        encoding="utf-8"
+    )
+    summary = json.loads(first.summary_path.read_text(encoding="utf-8"))
+    assert summary["split"] == "test"
+    assert summary["frozen"] is True
+    assert summary["stages"] == [
+        "compute_scores",
+        "plots",
+        "identification",
+        "test_evaluation",
+    ]
+    assert set(summary["config_sha256"]) == {"fusion.json", "thresholds.json"}
+    assert set(summary["artifacts_sha256"]) == {
+        "scores_test.csv",
+        "exclusions_test.json",
+        "metrics_test.json",
+        "identification_test.json",
+        "figures/roc_test.png",
+        "figures/det_test.png",
+        "figures/far_frr_threshold_test.png",
+    }
+
+
+def test_run_all_test_frozen_refuses_modified_frozen_config_before_stages(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner_module, "RESULTS_DIR", tmp_path)
+    modified_fusion = tmp_path / "fusion.json"
+    modified_fusion.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(runner_module, "FUSION_CONFIG_PATH", modified_fusion)
+    ran_stages = False
+
+    def run_stage(command: list[str], cwd: Path) -> None:
+        nonlocal ran_stages
+        ran_stages = True
+
+    with pytest.raises(ValueError, match="modifiée après le gel"):
+        run_all("test", frozen=True, stage_runner=run_stage)
+
+    assert ran_stages is False
+
+
+def test_run_all_rejects_frozen_flag_on_dev(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(runner_module, "RESULTS_DIR", tmp_path)
+    with pytest.raises(ValueError, match="réservée au split test"):
+        run_all("dev", frozen=True, stage_runner=lambda command, cwd: None)

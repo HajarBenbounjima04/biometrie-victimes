@@ -1,0 +1,38 @@
+{
+  "far_target_effective": 0.014925373134328358,
+  "frozen": true,
+  "fusion_config_sha256": "5db7075ac6189c198943b446b40d641523f1b37ffcc9fe1f8081da6b5470de65",
+  "genuine_pairs": 3,
+  "impostor_pairs": 3,
+  "limitations": "Mesures TEST uniques avec paramètres gelés; faible effectif et intervalles de confiance par sujet fournis séparément par la comparaison des modalités.",
+  "modalities": {
+    "face": {
+      "auc": 1.0,
+      "eer": 0.0,
+      "far_at_t_high": 0.0,
+      "frr_at_far_target": 0.0,
+      "frr_at_t_high": 0.6666666666666666
+    },
+    "fingerprint": {
+      "auc": 0.8333333333333334,
+      "eer": 0.25,
+      "far_at_t_high": 0.0,
+      "frr_at_far_target": 0.3283582089552239,
+      "frr_at_t_high": 1.0
+    },
+    "fusion": {
+      "auc": 1.0,
+      "eer": 0.0,
+      "far_at_t_high": 0.0,
+      "frr_at_far_target": 0.0,
+      "frr_at_t_high": 0.3333333333333333
+    }
+  },
+  "sample_count": 4,
+  "seed": 42,
+  "split": "test",
+  "t_high": 0.4351748722883717,
+  "thresholds_config_sha256": "2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8",
+  "thresholds_provisional": false,
+  "thresholds_version": "dev-calibrated-2026-12-18"
+}

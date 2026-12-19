@@ -339,6 +339,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser(description="Calcule les scores biométriques par paires.")
     parser.add_argument("--split", choices=SPLITS, required=True)
+    parser.add_argument("--results-dir", type=Path, default=RESULTS_DIR)
     args = parser.parse_args()
-    result_path = compute_scores(args.split)
+    result_path = compute_scores(args.split, results_dir=args.results_dir)
     print(f"Scores écrits : {result_path}")

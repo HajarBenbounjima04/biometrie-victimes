@@ -19,6 +19,7 @@ far_at_frr = metrics.far_at_frr
 far_frr = metrics.far_frr
 frr_at_far = metrics.frr_at_far
 roc_points = metrics.roc_points
+roc_auc = metrics.roc_auc
 
 
 def test_eer_is_zero_with_perfectly_separated_scores() -> None:
@@ -66,6 +67,12 @@ def test_roc_and_det_points_start_and_end_at_expected_endpoints() -> None:
     assert det_far == pytest.approx(roc_far)
     assert det_frr[0] == pytest.approx(1.0)
     assert det_frr[-1] == pytest.approx(0.0)
+
+
+def test_auc_rewards_separation_and_handles_ties() -> None:
+    assert roc_auc([0.8, 0.9], [0.1, 0.2]) == pytest.approx(1.0)
+    assert roc_auc([0.5, 0.5], [0.5, 0.5]) == pytest.approx(0.5)
+    assert roc_auc([0.7, 0.4], [0.7, 0.2]) == pytest.approx(0.625)
 
 
 def test_rates_at_target_operating_points_interpolate_plateau_conservatively() -> None:

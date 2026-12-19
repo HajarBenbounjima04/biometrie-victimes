@@ -13,6 +13,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 from backend.app.biometrics.fusion import fuse_scores
 
@@ -48,8 +49,8 @@ PairKey = tuple[SampleRef, SampleRef]
 @dataclass(frozen=True)
 class IdentificationResult:
     cmc: dict[str, float]
-    fnir: float
-    fpir: float
+    fnir: float | None
+    fpir: float | None
     t_high: float
     thresholds_version: str
     thresholds_provisional: bool
@@ -60,6 +61,8 @@ class IdentificationResult:
     score_pair_count: int
     seed: int
     output_path: Path
+    available: bool = True
+    reason: str | None = None
 
 
 def _sample_index(value: str, line_number: int) -> int:
@@ -132,21 +135,51 @@ def _read_pair_scores(
             sample_indices.setdefault(subject_a, set()).add(sample_a_index)
             sample_indices.setdefault(subject_b, set()).add(sample_b_index)
 
+    return pair_scores, {
+        subject_id: sorted(indices)
+        for subject_id, indices in sample_indices.items()
+    }
+
+
+def _identification_unavailability(
+    sample_indices: dict[str, list[int]],
+) -> str | None:
+    """Explique pourquoi une évaluation 1:N n'est pas calculable, sans exposer d'identité."""
     if len(sample_indices) < 2:
-        raise ValueError("L'identification ouverte exige au moins deux sujets.")
+        return (
+            "Effectif insuffisant pour l'identification ouverte : au moins deux "
+            "sujets sont requis."
+        )
+    if any(len(indices) < 2 for indices in sample_indices.values()):
+        return (
+            "Effectif insuffisant pour l'identification ouverte : chaque sujet "
+            "doit disposer d'au moins deux échantillons valides et contigus."
+        )
+    return None
 
-    normalized_indices: dict[str, list[int]] = {}
-    for subject_id, indices in sample_indices.items():
-        ordered_indices = sorted(indices)
-        if ordered_indices != list(range(1, len(ordered_indices) + 1)) or len(
-            ordered_indices
-        ) < 2:
-            raise ValueError(
-                "Chaque sujet doit avoir au moins deux échantillons contigus dans le CSV."
-            )
-        normalized_indices[subject_id] = ordered_indices
 
-    return pair_scores, normalized_indices
+def _unavailable_identification_report(
+    *,
+    split: str,
+    seed: int,
+    thresholds: Any,
+    pair_scores: dict[PairKey, float],
+    sample_indices: dict[str, list[int]],
+    reason: str,
+) -> dict[str, object]:
+    return {
+        "split": split,
+        "seed": seed,
+        "frozen": split == "test",
+        "available": False,
+        "reason": reason,
+        "sample_count": sum(len(indices) for indices in sample_indices.values()),
+        "subject_count": len(sample_indices),
+        "score_pair_count": len(pair_scores),
+        "t_high": thresholds.t_high,
+        "thresholds_version": thresholds.version,
+        "thresholds_provisional": thresholds.provisional,
+    }
 
 
 def _rank_probe(
@@ -190,18 +223,68 @@ def evaluate_identification(
     thresholds_path: Path = DEFAULT_THRESHOLDS_PATH,
     output_path: Path = DEFAULT_OUTPUT_PATH,
     seed: int = SEED,
+    frozen: bool = False,
 ) -> IdentificationResult:
-    """Evaluate CMC and open-set FNIR/FPIR using development data only."""
-    if split != "dev":
-        raise ValueError("Identification evaluation is restricted to the dev split.")
+    """Evaluate CMC and open-set FNIR/FPIR; TEST is allowed only in frozen mode."""
+    if split == "dev":
+        if frozen:
+            raise ValueError("Le mode --frozen est réservé au split test.")
+    elif split == "test":
+        if not frozen:
+            raise ValueError(
+                "Identification evaluation is restricted to the dev split "
+                "(the test split requires --frozen)."
+            )
+        try:
+            from eval.freeze_guard import validate_frozen_configs
+        except ImportError:  # pragma: no cover
+            from freeze_guard import validate_frozen_configs
+        validate_frozen_configs(thresholds_path=thresholds_path)
+    else:
+        raise ValueError(f"Split invalide : {split}.")
     if type(seed) is not int or seed < 0:
         raise ValueError("seed doit être un entier positif ou nul.")
 
     scores_path = Path(scores_path)
-    if scores_path.name != "scores_dev.csv":
-        raise ValueError("L'évaluation exige le fichier canonique scores_dev.csv.")
+    expected_name = f"scores_{split}.csv"
+    if scores_path.name != expected_name:
+        raise ValueError(f"L'évaluation exige le fichier canonique {expected_name}.")
     thresholds = load_thresholds(thresholds_path)
     pair_scores, sample_indices = _read_pair_scores(scores_path)
+    output_path = Path(output_path)
+    unavailability_reason = _identification_unavailability(sample_indices)
+    if unavailability_reason is not None:
+        if split == "test":
+            report = _unavailable_identification_report(
+                split=split,
+                seed=seed,
+                thresholds=thresholds,
+                pair_scores=pair_scores,
+                sample_indices=sample_indices,
+                reason=unavailability_reason,
+            )
+            _atomic_write(
+                output_path,
+                json.dumps(report, ensure_ascii=False, indent=2) + "\n",
+            )
+            return IdentificationResult(
+                cmc={},
+                fnir=None,
+                fpir=None,
+                t_high=thresholds.t_high,
+                thresholds_version=thresholds.version,
+                thresholds_provisional=thresholds.provisional,
+                gallery_subject_count=0,
+                unknown_subject_count=len(sample_indices),
+                known_probe_count=0,
+                unknown_probe_count=0,
+                score_pair_count=len(pair_scores),
+                seed=seed,
+                output_path=output_path,
+                available=False,
+                reason=unavailability_reason,
+            )
+        raise ValueError(unavailability_reason)
 
     subject_ids = sorted(sample_indices)
     random.Random(seed).shuffle(subject_ids)
@@ -265,10 +348,11 @@ def evaluate_identification(
     fnir = 1.0 - accepted_known / len(known_probes)
     fpir = accepted_unknown / len(unknown_probes)
 
-    output_path = Path(output_path)
     result_data = {
         "split": split,
         "seed": seed,
+        "frozen": split == "test",
+        "available": True,
         "gallery_fraction": GALLERY_FRACTION,
         "gallery_subject_count": len(gallery_subjects),
         "unknown_subject_count": len(unknown_subjects),
@@ -301,6 +385,8 @@ def evaluate_identification(
         score_pair_count=len(pair_scores),
         seed=seed,
         output_path=output_path,
+        available=True,
+        reason=None,
     )
 
 
@@ -313,6 +399,11 @@ def main() -> None:
     parser.add_argument("--thresholds", type=Path, default=DEFAULT_THRESHOLDS_PATH)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT_PATH)
     parser.add_argument("--seed", type=int, default=SEED)
+    parser.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Autorise le split test uniquement avec les configurations figées.",
+    )
     args = parser.parse_args()
 
     result = evaluate_identification(
@@ -321,9 +412,16 @@ def main() -> None:
         thresholds_path=args.thresholds,
         output_path=args.output,
         seed=args.seed,
+        frozen=args.frozen,
     )
+    if not result.available:
+        print(
+            "Identification indisponible pour ce split : "
+            f"{result.reason} Rapport : {result.output_path}"
+        )
+        return
     print(
-        f"Identification dev : CMC@1={result.cmc['rank_1']:.4f}, "
+        f"Identification {args.split} : CMC@1={result.cmc['rank_1']:.4f}, "
         f"FNIR={result.fnir:.4f}, FPIR={result.fpir:.4f}"
     )
 
