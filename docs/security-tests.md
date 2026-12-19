@@ -4,7 +4,7 @@
 |---|---|---|---|
 | **Spoofing** (Usurpation d'identité) | Un attaquant se fait passer pour un autre utilisateur. | ✅ Couvert | Tests `test_auth_attacks.py` (JWT forgé, payload falsifié, signature invalide). |
 | **Tampering** (Modification de données) | Un attaquant modifie les données en transit ou au repos. | ✅ Couvert | Chiffrement AES-256-GCM (T10) + test `test_wrong_signature_rejected.py`. |
-| **Repudiation** (Répudiation) | Un utilisateur nie avoir effectué une action. | ⚠️ Partiel | Les logs d'audit existent (`audit_port.py`), mais le test d'intégrité de la chaîne est bloqué (dépend de M4). |
+| **Repudiation** (Répudiation) | Un utilisateur nie avoir effectué une action. | ✅ Couvert | Chaîne d'audit append-only (`backend/app/audit/`) + tests `test_audit_wiring.py` (`test_enrol_verify_revoke_are_in_the_chain`, `test_audit_entries_cannot_be_modified`), `test_audit_event_names.py` et `GET /audit/verify`. |
 | **Information Disclosure** (Fuite d'information) | Un attaquant accède à des données confidentielles. | ✅ Couvert | Test `test_logs_protection.py` (masquage des secrets) + test `test_database_contains_no_plaintext_templates.py` (pas de texte en clair dans la base). |
 | **Denial of Service** (Déni de service) | Un attaquant sature le serveur. | ⚠️ Partiel | Rate limiting (T06) configuré, mais non testé sous forte charge (limite du prototype). |
 | **Elevation of Privilege** (Escalade de privilèges) | Un utilisateur accède à des droits qu'il n'a pas. | ✅ Couvert | Test `test_rbac_exhaustive.py` (vérifie les rôles sur les routes) + `test_auth_attacks.py` (tentative de modification de rôle dans le JWT). |
