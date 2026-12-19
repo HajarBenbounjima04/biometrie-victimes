@@ -4,3 +4,4 @@ eval/results/**/*.csv text eol=lf
 eval/results/**/*.json text eol=lf
 eval/results/**/*.md text eol=lf
 eval/results/**/*.txt text eol=lf
+backend/config/*.json text eol=lf
