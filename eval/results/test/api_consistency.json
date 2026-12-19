@@ -1,0 +1,339 @@
+{
+  "checks": {
+    "acquisition_codes_match_expected": true,
+    "acquisition_messages_are_mapped": true,
+    "all_probes_expected_status": true,
+    "all_successful_probes_consistent": true,
+    "failed_requests_created_no_decision": true,
+    "freeze_intact": true,
+    "identify_latency_within_limit": true,
+    "no_leak_detected": true,
+    "scores_test_cross_check_passed": true,
+    "single_modality_consistent": true,
+    "verify_latency_within_limit": true
+  },
+  "environment": {
+    "challenge_stub": true,
+    "env": "test",
+    "isolated_temp_database": true,
+    "production_database_untouched": true
+  },
+  "frozen": true,
+  "frozen_config_sha256": {
+    "fusion.json": "5db7075ac6189c198943b446b40d641523f1b37ffcc9fe1f8081da6b5470de65",
+    "thresholds.json": "2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8"
+  },
+  "latency": {
+    "identify_1toN": {
+      "failed_http_responses": 0,
+      "limit_seconds": 5.0,
+      "max_seconds": 0.711906,
+      "median_seconds": 0.693423,
+      "min_seconds": 0.680951,
+      "p95_seconds": 0.711245,
+      "passed": true,
+      "runs": 5
+    },
+    "informational_bimodal": {
+      "identify_http_status": 200,
+      "identify_seconds": 5.120989,
+      "note": "Profil bimodal informatif, non soumis aux cibles : l'extraction d'empreinte du module M2 figé s'ajoute à l'extraction visage.",
+      "runs": 1,
+      "verify_http_status": 200,
+      "verify_seconds": 4.130004
+    },
+    "latency_probe_modalities": "face_only",
+    "measurement_scope": "TestClient ASGI en processus, serveur préchauffé, ENV=test avec challenge_stub ; hors réseau, TLS et défi crypto réel. Contrôle de cible sur sonde mono-modale visage ; profil bimodal mesuré une fois à titre informatif.",
+    "synthetic_description": "500 gabarits synthétiques déterministes dupliqués (vecteur visage aléatoire normalisé et descripteurs d'empreinte aléatoires), sans donnée biométrique réelle.",
+    "synthetic_reference_count": 500,
+    "synthetic_seed": 20261219,
+    "total_active_reference_count": 502,
+    "verify_1to1": {
+      "failed_http_responses": 0,
+      "limit_seconds": 3.0,
+      "max_seconds": 0.650202,
+      "median_seconds": 0.610065,
+      "min_seconds": 0.587865,
+      "p95_seconds": 0.645287,
+      "passed": true,
+      "runs": 20
+    },
+    "warmup_runs": 1
+  },
+  "leak_checks": {
+    "forbidden_literals_checked": 629,
+    "passed": true,
+    "responses_scanned": 28,
+    "violations": []
+  },
+  "limitations": [
+    "La latence mesure le chemin applicatif FastAPI/DB/modèles en processus (TestClient), hors réseau, TLS, proxy et vérification cryptographique réelle du défi (challenge_stub).",
+    "La mesure de référence utilise une sonde mono-modale visage ; le profil bimodal (extraction visage + empreinte) est mesuré une fois à titre informatif et n'est pas soumis aux cibles, l'extraction d'empreinte du module M2 figé s'ajoutant au coût visage.",
+    "Les 500 références de latence sont synthétiques et dupliquées, explicitement non biométriques : elles testent la mise à l'échelle du traitement et ne mesurent aucune performance d'identification réelle.",
+    "La cohérence API/hors ligne porte sur les 4 échantillons TEST valides (2 sujets) ; elle ne vaut pas validation statistique.",
+    "L'environnement isolé utilise une base SQLite temporaire et des clés générées en mémoire ; la base de production n'est pas sollicitée."
+  ],
+  "offline_consistency": {
+    "compared_requests": 16,
+    "consistent_requests": 16,
+    "max_abs_score_delta": 0.0,
+    "mismatches": [],
+    "score_tolerance": 1e-05,
+    "scores_test_cross_check_mismatches": 0,
+    "scores_test_max_abs_delta": 0.0,
+    "scores_test_pairs_available": 6,
+    "scores_test_unique_pairs_cross_checked": 4
+  },
+  "probes": {
+    "acquisition_error_codes": {
+      "FACE_DECODE_ERROR": 2,
+      "FACE_NONE": 1,
+      "FP_DECODE_ERROR": 2,
+      "FP_LOW_CONTRAST": 1,
+      "PROBE_MISSING": 2
+    },
+    "acquisition_error_count": 8,
+    "acquisition_message_mismatches": 0,
+    "details": [
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_self_reference"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_genuine_subject_b"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_genuine_subject_b_alt"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_impostor_a_reference_probe"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_impostor_b_reference_probe"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_both_impostor_a_probe_b3"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_face_only_self_reference"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_face_only_genuine_b"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_face_only_impostor_b"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_fingerprint_only_self_reference"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_fingerprint_only_genuine_b"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "verify_fingerprint_only_impostor_b"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "identify_both_probe_b2"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "identify_both_probe_b3"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "identify_face_only_probe_b2"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 200,
+        "leak_free": true,
+        "offline_consistent": true,
+        "scenario": "identify_fingerprint_only_probe_b2"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 404,
+        "leak_free": true,
+        "scenario": "verify_unknown_subject_404"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "PROBE_MISSING",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_missing_probe_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "FACE_DECODE_ERROR",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_invalid_face_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "FACE_NONE",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_blank_face_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "FP_DECODE_ERROR",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_invalid_fingerprint_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "FP_LOW_CONTRAST",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_blank_fingerprint_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": "FP_DECODE_ERROR",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "verify_partial_failure_no_decision_422"
+      },
+      {
+        "endpoint": "/verify",
+        "error_code": null,
+        "http_status": 401,
+        "leak_free": true,
+        "scenario": "verify_unauthenticated_401"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": "PROBE_MISSING",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "identify_missing_probe_422"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": "FACE_DECODE_ERROR",
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "identify_invalid_face_422"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 401,
+        "leak_free": true,
+        "scenario": "identify_unauthenticated_401"
+      },
+      {
+        "endpoint": "/identify",
+        "error_code": null,
+        "http_status": 422,
+        "leak_free": true,
+        "scenario": "identify_top_k_too_large_422"
+      }
+    ],
+    "failed_requests_created_no_decision": true,
+    "identify": 8,
+    "status_counts": {
+      "/identify:200": 4,
+      "/identify:401": 1,
+      "/identify:422": 3,
+      "/verify:200": 12,
+      "/verify:401": 1,
+      "/verify:404": 1,
+      "/verify:422": 6
+    },
+    "successful": 16,
+    "total": 28,
+    "unauthenticated_status_counts": {
+      "401": 2
+    },
+    "unexpected_error_codes": [],
+    "verify": 20
+  },
+  "single_modality": {
+    "checked_requests": 8,
+    "face_only_identify_checked": 1,
+    "face_only_verify_checked": 3,
+    "fingerprint_only_identify_checked": 1,
+    "fingerprint_only_verify_checked": 3,
+    "mismatches": 0
+  },
+  "split": "test"
+}

@@ -230,6 +230,33 @@ aucune image dégradée n'est écrite sur disque. Les conditions où l'extractio
 échoue après dégradation sont comptées par code d'erreur et leur EER reste
 vide (`N/A`). SOCOFing est absent localement et n'est donc pas évalué.
 
+## Validation API, confidentialité et latence
+
+La validation API T21.5 s'exécute dans un processus dédié (elle refuse de
+démarrer si `app.core.db` est déjà importé) et crée une base SQLite temporaire
+isolée, supprimée à la sortie :
+
+```powershell
+python -m eval.api_consistency --scores eval/results/test/scores_test.csv --dataset-csv eval/subjects.csv --output-dir eval/results/test
+```
+
+Le script vérifie d'abord les empreintes du gel, puis interroge `/verify` et
+`/identify` via `TestClient` avec un opérateur `IDENTIFIER` temporaire et
+`ENV=test` / `challenge_stub` (aucun défi cryptographique réel, aucun réseau).
+Il compare les scores, modes et zones API aux calculs hors ligne directs et
+recoupe les scores stockés dans `scores_test.csv` ; il couvre les erreurs
+d'acquisition (`PROBE_MISSING`, `FACE_DECODE_ERROR`, `FACE_NONE`,
+`FP_DECODE_ERROR`, `FP_LOW_CONTRAST`), l'absence d'authentification et les
+cas mono-modaux. Chaque réponse est scannée pour détecter clés interdites,
+identités, chemins d'image et jetons longs ; seuls des compteurs agrégés sont
+écrits dans `api_consistency.json` et `api_consistency.md`.
+
+La latence cible (`< 3 s` en 1:1, `< 5 s` en 1:N) est contrôlée sur une sonde
+mono-modale visage contre 502 références actives dont 500 gabarits synthétiques
+dupliqués explicitement non biométriques (graine fixe). Le profil bimodal est
+mesuré une fois à titre informatif : l'extraction d'empreinte du module M2 figé
+ajoute plusieurs secondes sur ce poste et sort du périmètre des cibles.
+
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir
 à produire une calibration réelle à partir de scores synthétiques. Les

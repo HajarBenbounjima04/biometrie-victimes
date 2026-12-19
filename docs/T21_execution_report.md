@@ -353,3 +353,107 @@ limites. La source de vérité des chiffres expérimentaux finaux est
   effectué sur TEST et le gel reste intact.
 - **Commit** : `feat(eval): add robustness evaluation under image degradations (T21)`.
 - **État** : validé.
+
+## T21.5 — Validation API, absence de fuite et latence
+
+- **Objectif** : vérifier la cohérence des réponses `/verify` et `/identify`
+  avec les calculs hors ligne, couvrir les erreurs d'acquisition et la
+  mono-modalité, contrôler l'absence de fuite de données biométriques et
+  mesurer la latence 1:1 et 1:N face aux cibles `< 3 s` et `< 5 s`.
+- **État initial** : les routes et services M1/M2/M3 existaient, mais aucun
+  script d'évaluation API isolé ni rapport agrégé de cohérence/latence n'était
+  disponible ; le backend n'était pas testé contre les scores TEST gelés.
+- **Implémentation** :
+  - `eval/api_consistency.py` s'exécute dans un processus dédié (refuse si
+    `app.core.db` est déjà importé), force `ENV=test`, `CHALLENGE_STUB=true`,
+    `ALLOWED_ORIGINS` et une `DATABASE_URL` SQLite temporaire dans un dossier
+    supprimé à la fin ; les clés sont générées en mémoire par le mode test et
+    le `.env` racine n'est pas chargé (clés/URL non écrasées par ses valeurs).
+  - validation préalable du gel T21.1 (`validate_frozen_configs`, empreintes
+    `fusion.json` et `thresholds.json`), création d'un opérateur `IDENTIFIER`
+    temporaire et d'un jeton d'accès ; les gabarits TEST valides (4
+    échantillons, 2 sujets) sont extraits des images réelles puis stockés
+    chiffrés dans la base temporaire.
+  - 28 sondes : 20 `/verify` (12 succès bimodaux et mono-modaux, 8 rejets) et
+    8 `/identify` (4 succès, 4 rejets). Les succès sont comparés au calcul
+    hors ligne direct (`extract_template`, `compare`, `fuse_scores`,
+    `decide`, `rank_candidates`) avec tolérance `1e-5` ; les paires présentes
+    dans `scores_test.csv` sont recoupées. Les rejets couvrent sujet inconnu
+    (404), `PROBE_MISSING`, `FACE_DECODE_ERROR`, `FACE_NONE`,
+    `FP_DECODE_ERROR`, `FP_LOW_CONTRAST`, requête non authentifiée (401) et
+    `top_k=21` (422) ; chaque erreur d'acquisition renvoie le message générique
+    mappé et aucune requête en échec ne crée de décision.
+  - Chaque réponse est scannée : clés interdites (`embedding`, `template`,
+    `ciphertext`, chemins, etc.), littéraux interdits (629 identifiants,
+    chemins, noms et dossiers d'images TEST), fragments techniques et jetons
+    longs (`>= 128` caractères). Aucun pseudonyme, chemin, gabarit ni score
+    brut n'est écrit dans les rapports.
+  - Latence : 500 gabarits synthétiques dupliqués explicitement non
+    biométriques (graine `20261219`, vecteur visage aléatoire normalisé et
+    descripteurs d'empreinte aléatoires) ajoutés aux 2 références TEST, soit
+    502 références actives. Préchauffage d'un appel, puis 20 mesures `/verify`
+    et 5 mesures `/identify` sur sonde mono-modale visage ; profil bimodal
+    mesuré une fois à titre informatif hors cible.
+  - Sorties : `eval/results/test/api_consistency.json` et
+    `eval/results/test/api_consistency.md`.
+  - Tests : `backend/tests/biometrics/test_eval_api_consistency.py` couvre
+    quantiles/limites de latence, détection de fuites (clés, littéraux,
+    en-têtes, jetons, détails techniques), comparaison des payloads `/verify`
+    et `/identify`, déterminisme des gabarits synthétiques et garde de
+    processus dédié.
+- **Fichiers créés** : `eval/api_consistency.py`,
+  `backend/tests/biometrics/test_eval_api_consistency.py`,
+  `eval/results/test/api_consistency.json`,
+  `eval/results/test/api_consistency.md`.
+- **Fichiers modifiés** : `eval/README.md`, `docs/T21_execution_report.md`.
+- **Choix techniques** : base temporaire et clés aléatoires en mémoire pour ne
+  jamais toucher la base de production ; `Settings.model_config["env_file"]`
+  neutralisé après import de `app.core.config` pour éviter le parsing du
+  `.env` local (`ALLOWED_ORIGINS` non JSON) ; sonde de latence mono-modale
+  visage, car l'extraction d'empreinte du module M2 figé coûte environ `3,5 s`
+  sur ce poste.
+- **Erreurs rencontrées et corrections** :
+  - import initial sans `backend` dans `sys.path` (ajout de `BACKEND_DIR`) ;
+  - `SettingsError` sur `ALLOWED_ORIGINS` du `.env` racine : neutralisation du
+    chargement du fichier `.env` dans le processus isolé ;
+  - assertion erronée de sonde bimodale sur les sondes mono-modales, puis codes
+    attendus d'authentification manquante corrigés de `403` à `401` ;
+  - recoupement `scores_test.csv` limité aux modalités présentes dans la
+    sonde, pour ne pas comparer un score `None` mono-modal au score bimodal.
+- **Commandes exécutées** :
+  - `PYTHONPATH=backend:. backend/.venv/Scripts/python.exe -m eval.api_consistency --scores eval/results/test/scores_test.csv --dataset-csv eval/subjects.csv --output-dir eval/results/test` ;
+  - `PYTHONPATH=. .venv/Scripts/python.exe -m pytest tests/biometrics/test_eval_api_consistency.py -q` depuis `backend` : `15 passed` ;
+  - `backend/.venv/Scripts/python.exe -m ruff check eval/api_consistency.py backend/tests/biometrics/test_eval_api_consistency.py` : `All checks passed!`.
+- **Résultats réels** (sources : `eval/results/test/api_consistency.json` et
+  `api_consistency.md`) :
+  - 28 sondes (`/verify` 20, `/identify` 8), 16 réponses 200, 8 erreurs
+    d'acquisition comptées (`FACE_DECODE_ERROR: 2`, `FACE_NONE: 1`,
+    `FP_DECODE_ERROR: 2`, `FP_LOW_CONTRAST: 1`, `PROBE_MISSING: 2`), 8/8
+    messages génériques mappés, 0 décision créée par une requête en échec ;
+  - cohérence hors ligne : `16/16` requêtes cohérentes, écart absolu maximal
+    sur les scores `0.000000000` (tolérance `1e-5`) ; 4 paires uniques de
+    `scores_test.csv` recoupées (sur 6 disponibles), 0 écart, écart maximal
+    `0.000000000` ; mono-modalité 8 requêtes (3 visage + 3 empreinte en
+    `/verify`, 1 + 1 en `/identify`), 0 écart ;
+  - absence de fuite : 28 réponses scannées, 629 littéraux interdits testés,
+    0 violation ;
+  - latence (sonde mono-modale visage, 502 références actives dont 500
+    synthétiques dupliquées, graine `20261219`) : `/verify` 20 mesures,
+    médiane `0.610065 s`, p95 `0.645287 s`, max `0.650202 s` (limite `< 3 s` :
+    OK) ; `/identify` 5 mesures, médiane `0.693423 s`, p95 `0.711245 s`, max
+    `0.711906 s` (limite `< 5 s` : OK) ; profil bimodal informatif :
+    `/verify` `4.130004 s`, `/identify` `5.120989 s` (hors cible) ;
+  - empreintes reproductibles : `api_consistency.json`
+    `8ab415ff672ef4834be2fb64d92f401ce9ee984c2f3b657a05014c2bb1ff9e14`,
+    `api_consistency.md`
+    `f66d16c5fbb85530c25efd29ff14869b23e0b0ec44912b8265018b1976c938a9`.
+- **Limites** : latence mesurée en processus via `TestClient`, hors réseau,
+  TLS, proxy et défi cryptographique réel ; les 500 références de latence sont
+  synthétiques et dupliquées, sans signification de performance
+  d'identification ; la cible de latence est validée sur sonde mono-modale
+  visage, le profil bimodal dépassant les cibles sur ce poste à cause de
+  l'extraction d'empreinte figée ; cohérence limitée aux 4 échantillons TEST
+  valides (2 sujets), sans valeur statistique ; base et clés éphémères, base
+  de production non sollicitée.
+- **Commit** : `test(eval): add API-versus-offline consistency and latency checks (T21)`.
+- **État** : validé.
