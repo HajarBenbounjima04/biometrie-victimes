@@ -265,6 +265,9 @@ def test_robustness_writes_outputs_without_raw_ids(tmp_path: Path) -> None:
     assert saved["split"] == "test"
     assert saved["frozen"] is True
     assert len(saved["conditions"]) == 22
+    saved_csv_bytes = (output_dir / "robustness.csv").read_bytes()
+    assert b"\r\n" not in saved_csv_bytes
+    assert saved_csv_bytes.endswith(b"\n")
 
 
 def test_robustness_records_acquisition_rejections_without_fake_eer(

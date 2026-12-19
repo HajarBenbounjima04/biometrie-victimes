@@ -727,3 +727,28 @@ limites. La source de vérité des chiffres expérimentaux finaux est
 - **Commit** : `docs(eval): add T21 oral preparation guide and final report synthesis (T21)`.
 - **État final** : T21.1 à T21.10 documentés, tests/contrôles CI verts, PR #49
   ouverte vers `main` avec relecture M2 demandée et **sans fusion automatique**.
+
+## Correction CI — incohérence SHA-256 T21
+
+- **Symptôme** : sur GitHub Actions (Linux), `tests/biometrics/test_eval_summary.py::test_summary_matches_source_artifacts` échouait sur `attack_single_modality.csv` : empreinte enregistrée `027ba41c6908701cd09115aef0db6011b963a7c7da727a2f30f8a0a5402c3a9c`, empreinte calculée `943984af75f262ea4f953ce35804e6a33b42fdc644f38fa019538187ca902f12`.
+- **Cause exacte identifiée** :
+  - `attack_single_modality.csv` est généré par `eval/single_modality_attack.py` (T21.7) après le calcul des scores gelés ; les scripts `eval/compare_modalities.py` (T21.3) et `eval/robustness.py` (T21.4) écrivaient aussi leurs CSV avec `csv.DictWriter` sans `lineterminator`, donc avec le défaut Python CRLF, indépendamment de l'OS.
+  - `eval/build_summary.py` (T21.8) est exécuté après la génération de tous les artefacts et calcule les SHA-256 sur les octets bruts du disque. Sur le poste Windows, les CSV contenaient donc des CRLF et `summary.json` enregistrait leurs empreintes CRLF.
+  - Le dépôt n'avait pas de `.gitattributes` et Git normalisait les CSV en LF dans l'objet versionné ; au checkout Linux de la CI, les fichiers sont en LF. Le test, qui hache les octets réellement présents, calculait donc l'empreinte LF et ne correspondait plus à l'empreinte CRLF enregistrée. Le même défaut latent concernait `comparison.csv` et `robustness.csv` (le test s'arrêtait sur le premier).
+  - L'ordre d'exécution n'était pas en cause : les artefacts étaient bien générés avant `summary.json`. Le défaut était l'absence de canonicalisation des fins de ligne entre génération, index Git et checkout CI.
+- **Correction appliquée** :
+  - `eval/compare_modalities.py`, `eval/robustness.py` et `eval/single_modality_attack.py` écrivent désormais explicitement leurs CSV avec un `lineterminator` LF (et `StringIO(newline="")` pour l'attaque).
+  - `.gitattributes` impose `text eol=lf` aux sorties texte `eval/results/**/*.{csv,json,md,txt}` afin que les checkouts Windows et Linux conservent les mêmes octets et les mêmes SHA-256.
+  - Les trois CSV ont été régénérés selon le protocole TEST gelé uniquement (aucun réentraînement, réglage, calibration ni modification des scores) : `compare_modalities`, `single_modality_attack` et `robustness` avec les configurations et seuils figés. Tous les autres artefacts (JSON, Markdown, figures) sont restés identiques octet pour octet.
+  - `eval/build_summary.py` a été relancé pour recalculer les empreintes réelles ; seules les trois entrées CSV de `artifacts_sha256` et l'empreinte propre de `summary.json` changent, les champs scientifiques de `summary.json` et `docs/evaluation.md` sont inchangés.
+- **Tests de non-régression ajoutés** : `test_eval_comparison.py`, `test_eval_degradations.py` et `test_eval_single_modality_attack.py` vérifient que les CSV générés ne contiennent aucun CRLF et se terminent par un saut de ligne LF.
+- **Empreintes canoniques après correction** :
+  - `attack_single_modality.csv` : `943984af75f262ea4f953ce35804e6a33b42fdc644f38fa019538187ca902f12` ;
+  - `comparison.csv` : `b2cf04d409fd9bcc7b1f082214113b6ac95efcfa537a6f4edc4cf2518814e2f5` ;
+  - `robustness.csv` : `3daaa479be1bd9e6106de9e82f753381f9121e3d24ae019ed381e7597435ca64` ;
+  - `summary.json` : `bdfa25fcf32bf6cb3c5aafddd7d90428f73d3de10560ad3dd6b3761db80ac356` ;
+  - `docs/evaluation.md` reste `af1cfefd1678d34a3d21ecbeb81943dafb10d729a8ed321379d89da2ec47c7f9`.
+  - Les empreintes CRLF des sections historiques T21.3/T21.4/T21.7/T21.8 sont supersédées par ces valeurs canoniques LF.
+- **Paramètres et résultats de calibration** : `backend/config/fusion.json` (`5db7075ac6189c198943b446b40d641523f1b37ffcc9fe1f8081da6b5470de65`), `backend/config/thresholds.json` (`2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8`) et `eval/results/threshold_calibration.json` (`2165bbec0a0a68f1e13308ae96cdbb74347bf82428b8cd097a165753b08cb36b`) sont inchangés ; `scores_test.csv` est inchangé (`18319b73b017a6227c938224395171cc9fbc30eb07bfb44cba84035f6c70fe23`) et aucune calibration n'a été relancée.
+- **Commit** : `fix(eval): canonicalize CSV line endings for stable SHA-256 checks (T21)`.
+- **État** : correction validée, CI attendue verte.

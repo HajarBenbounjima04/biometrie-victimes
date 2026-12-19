@@ -173,3 +173,6 @@ def test_run_single_modality_analysis_writes_aggregates_without_identities(
     assert "liveness" in (output_dir / "attack_single_modality.md").read_text(
         encoding="utf-8"
     )
+    saved_csv_bytes = (output_dir / "attack_single_modality.csv").read_bytes()
+    assert b"\r\n" not in saved_csv_bytes
+    assert saved_csv_bytes.endswith(b"\n")

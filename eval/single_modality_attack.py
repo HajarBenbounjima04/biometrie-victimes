@@ -518,8 +518,10 @@ def run_single_modality_analysis(
         output_dir / "attack_single_modality.json",
         json.dumps(report, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
     )
-    csv_buffer = io.StringIO()
-    writer = csv.DictWriter(csv_buffer, fieldnames=list(CSV_COLUMNS))
+    csv_buffer = io.StringIO(newline="")
+    writer = csv.DictWriter(
+        csv_buffer, fieldnames=list(CSV_COLUMNS), lineterminator="\n"
+    )
     writer.writeheader()
     for entry in entries:
         row: dict[str, Any] = {

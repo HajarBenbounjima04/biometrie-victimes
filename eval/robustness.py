@@ -618,7 +618,9 @@ def evaluate_robustness(
     fusion_figure_path = figures_dir / "robustness_fusion.png"
 
     buffer = io.StringIO(newline="")
-    writer = csv.DictWriter(buffer, fieldnames=list(CSV_COLUMNS))
+    writer = csv.DictWriter(
+        buffer, fieldnames=list(CSV_COLUMNS), lineterminator="\n"
+    )
     writer.writeheader()
     for row in rows:
         writer.writerow(

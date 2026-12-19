@@ -357,7 +357,9 @@ def compare_modalities(
     det_path = figures_dir / "comparison_det.png"
 
     buffer = io.StringIO(newline="")
-    writer = csv.DictWriter(buffer, fieldnames=list(CSV_COLUMNS))
+    writer = csv.DictWriter(
+        buffer, fieldnames=list(CSV_COLUMNS), lineterminator="\n"
+    )
     writer.writeheader()
     for row in rows:
         writer.writerow(

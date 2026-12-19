@@ -137,6 +137,9 @@ def test_compare_modalities_writes_csv_markdown_and_overlay_figures(
     assert "SUBJ_" not in markdown
     saved_text = (output_dir / "comparison.csv").read_text(encoding="utf-8")
     assert "SUBJ_" not in saved_text
+    saved_bytes = (output_dir / "comparison.csv").read_bytes()
+    assert b"\r\n" not in saved_bytes
+    assert saved_bytes.endswith(b"\n")
 
 
 def test_compare_modalities_flags_insufficient_subjects_without_fake_ci(
