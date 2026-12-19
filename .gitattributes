@@ -1,0 +1,6 @@
+# Artefacts d'évaluation : fins de ligne LF imposées pour des empreintes
+# SHA-256 identiques sur Windows (génération/checkout) et Linux (CI).
+eval/results/**/*.csv text eol=lf
+eval/results/**/*.json text eol=lf
+eval/results/**/*.md text eol=lf
+eval/results/**/*.txt text eol=lf

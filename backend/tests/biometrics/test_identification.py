@@ -175,6 +175,86 @@ def test_identification_rejects_non_dev_split(tmp_path: Path) -> None:
         )
 
 
+def test_identification_accepts_test_only_in_frozen_mode(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    frozen_module = importlib.import_module("eval.freeze_guard")
+    monkeypatch.setattr(
+        frozen_module,
+        "validate_frozen_configs",
+        lambda **kwargs: (None, object()),
+    )
+    rows = _score_rows()
+    scores_path = _write_scores(tmp_path / "scores_test.csv", rows)
+    output_path = tmp_path / "identification_test.json"
+
+    result = evaluate_identification(
+        "test",
+        scores_path=scores_path,
+        output_path=output_path,
+        frozen=True,
+    )
+
+    assert result.cmc["rank_1"] == 1.0
+    assert result.fnir == 0.0
+    assert result.available is True
+    saved = json.loads(output_path.read_text(encoding="utf-8"))
+    assert saved["split"] == "test"
+    assert saved["available"] is True
+
+
+def test_identification_test_frozen_records_unavailability_when_sample_too_small(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    frozen_module = importlib.import_module("eval.freeze_guard")
+    monkeypatch.setattr(
+        frozen_module,
+        "validate_frozen_configs",
+        lambda **kwargs: (None, object()),
+    )
+    rows = [
+        {
+            "subject_a": "SUBJ_001",
+            "sample_a": "SAMPLE_0001",
+            "subject_b": "SUBJ_001",
+            "sample_b": "SAMPLE_0002",
+            "label": "genuine",
+            "face_score": 0.9,
+            "fp_score": 0.9,
+        },
+        {
+            "subject_a": "SUBJ_001",
+            "sample_a": "SAMPLE_0001",
+            "subject_b": "SUBJ_002",
+            "sample_b": "SAMPLE_0001",
+            "label": "impostor",
+            "face_score": 0.1,
+            "fp_score": 0.1,
+        },
+    ]
+    scores_path = _write_scores(tmp_path / "scores_test.csv", rows)
+    output_path = tmp_path / "identification_test.json"
+
+    result = evaluate_identification(
+        "test",
+        scores_path=scores_path,
+        output_path=output_path,
+        frozen=True,
+    )
+
+    assert result.available is False
+    assert result.cmc == {}
+    assert result.fnir is None
+    saved = json.loads(output_path.read_text(encoding="utf-8"))
+    assert saved["available"] is False
+    assert "Effectif insuffisant" in saved["reason"]
+    assert saved["subject_count"] == 2
+    assert saved["sample_count"] >= 2
+    assert "SUBJ_" not in output_path.read_text(encoding="utf-8")
+
+
 def test_identification_rejects_incomplete_pairwise_scores(
     tmp_path: Path,
 ) -> None:

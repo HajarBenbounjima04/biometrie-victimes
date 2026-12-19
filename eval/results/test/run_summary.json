@@ -1,0 +1,40 @@
+{
+  "artifacts_sha256": {
+    "comparison.csv": "8f1decf67ccde817c8d8e5bdec0f9dece162eaa07a0954a733dfb727d7ff76eb",
+    "comparison.md": "d4413f1df705f68666587a9145732eb062fcfe67c0b321ec1a0558a508bfd878",
+    "exclusions_test.json": "2e30862b91accd4376ff8f90b6ca06ca15e3b522941f3a2799935c7f47a1f8ad",
+    "figures/comparison_det.png": "ce242606b1bea61c9302dfc43206c5c9a5849ccb3163573fe21824a1a253df7b",
+    "figures/comparison_roc.png": "3bd5ba4bb7f8843a79be845b23ea46348c12f59e129056491c2105d05c23e3b3",
+    "figures/det_test.png": "2c41929b16fcb7c64467e6f84336617b2dcaea0164eb0efd214038b983342bd2",
+    "figures/far_frr_threshold_test.png": "afadbfa354bf05230e98c9ace65f61165ef4b35c2ea2b42e3ef86b803ceee520",
+    "figures/robustness_face.png": "c5b1ded18718511759264682afdeec39302bebbe4beb1140669bed64db989941",
+    "figures/robustness_fingerprint.png": "373e647f3814671871140a4192f9aa68ce95dcf30dc09430b181dca84171fed8",
+    "figures/robustness_fusion.png": "a52ba0e484232fcf04b0eccfb665025c990ce9ed0bb2f4b5821d6accf141cca6",
+    "figures/roc_test.png": "f023946da49e26e0415d8916bb3a8e00851e05392ea756923c2d1276979f8cee",
+    "identification_test.json": "ab5ee58e17642d5088588dadd2ab09dcf96287d836e8d0c474ed54a63877c4d9",
+    "metrics_test.json": "41e9967ec0f029f008901841ac5f9d7d7bf4d4055fa41a68de49b5a11e14a031",
+    "robustness.csv": "4290733e53f2a220102616a4233d67703adcc9f1ce4caa34d7b8821c7e123c34",
+    "robustness.json": "bb41fc96c584dd08d47f64577ae0df2dd4fdc6192e2a4c2d857bbd47b71b5bc1",
+    "robustness.md": "a3b800f1215c5b43119fdb08826f7bd0e8bfe7907573df55b255c059d049b98e",
+    "scores_test.csv": "18319b73b017a6227c938224395171cc9fbc30eb07bfb44cba84035f6c70fe23"
+  },
+  "config_sha256": {
+    "fusion.json": "5db7075ac6189c198943b446b40d641523f1b37ffcc9fe1f8081da6b5470de65",
+    "thresholds.json": "2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8"
+  },
+  "csv_sha256": {
+    "scores_test.csv": "18319b73b017a6227c938224395171cc9fbc30eb07bfb44cba84035f6c70fe23"
+  },
+  "environment_file": "env.txt",
+  "frozen": true,
+  "seed": 42,
+  "split": "test",
+  "stages": [
+    "compute_scores",
+    "plots",
+    "identification",
+    "test_evaluation",
+    "comparison",
+    "robustness"
+  ]
+}

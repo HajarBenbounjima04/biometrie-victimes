@@ -119,12 +119,19 @@ def plot_evaluation_curves(
     *,
     scores_path: Path | None = None,
     figures_dir: Path = DEFAULT_FIGURES_DIR,
+    frozen: bool = False,
 ) -> dict[str, Path]:
     """Plot all requested curves for one generated score split."""
     if split not in SPLITS:
         raise ValueError(
             f"Split invalide : {split}. Valeurs attendues : {', '.join(SPLITS)}."
         )
+    if frozen:
+        try:
+            from eval.freeze_guard import validate_frozen_configs
+        except ImportError:  # pragma: no cover
+            from freeze_guard import validate_frozen_configs
+        validate_frozen_configs()
 
     scores_path = (
         Path(scores_path)
@@ -215,12 +222,18 @@ def main() -> None:
     parser.add_argument("--split", choices=SPLITS, default="dev")
     parser.add_argument("--scores", type=Path)
     parser.add_argument("--figures-dir", type=Path, default=DEFAULT_FIGURES_DIR)
+    parser.add_argument(
+        "--frozen",
+        action="store_true",
+        help="Vérifie que les configurations correspondent au gel T21.1.",
+    )
     args = parser.parse_args()
 
     output_paths = plot_evaluation_curves(
         args.split,
         scores_path=args.scores,
         figures_dir=args.figures_dir,
+        frozen=args.frozen,
     )
     for plot_name, output_path in output_paths.items():
         print(f"Courbe {plot_name} écrite : {output_path}")

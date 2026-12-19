@@ -190,14 +190,124 @@ python -m eval.run_all --split dev
 Le runner lance le calcul des scores, le réglage de fusion, le calibrage des
 seuils, les courbes et l'identification dans des processus séparés, puis écrit
 les versions d'environnement dans `eval/results/env.txt` et les empreintes
-SHA-256 des CSV dans `eval/results/summary.json`. En cas de succès, relancer la
-commande et comparer les empreintes SHA-256 affichées; le résumé est réécrit à
-chaque exécution. Le runner accepte actuellement uniquement `dev`;
-`--split test --frozen` est réservé à T21.
+SHA-256 des CSV dans `eval/results/summary.json`.
+
+Le mode d'évaluation finale, sans aucun réglage ni calibration, est :
+
+```powershell
+python -m eval.run_all --split test --frozen
+```
+
+Il vérifie d'abord les empreintes SHA-256 exactes de `fusion.json` et
+`thresholds.json` par rapport au gel T21.1, puis exécute uniquement le calcul
+des scores, les courbes, l'identification, les métriques de vérification, la
+comparaison des modalités et l'évaluation de robustesse dans
+`eval/results/test/`. Le résumé `run_summary.json` et `env.txt` sont réécrits à
+chaque exécution ; relancer la commande et comparer les empreintes des scores,
+exclusions, métriques, identification, comparaison, robustesse et figures pour
+vérifier la reproductibilité. Sans `--frozen` sur `test`, ou avec `--frozen`
+sur `dev`, le runner refuse l'exécution. Le CSV `scores_test.csv` reste ignoré
+par Git.
+
+L'étape de comparaison (`python -m eval.compare_modalities`) produit
+`eval/results/test/comparison.csv`, `comparison.md` et les figures superposées
+`comparison_roc.png` et `comparison_det.png`. Elle calcule EER, AUC, FAR/FRR à
+`t_high`, FRR à la FAR cible et le gain relatif de fusion, avec un bootstrap par
+sujet de 1 000 tirages à graine fixe. Si l'effectif TEST ne permet pas une
+estimation inter-sujets fiable (un seul sujet genuines, tirages indéfinis),
+les intervalles de confiance restent explicitement vides dans le CSV et le
+rapport Markdown signale l'insuffisance au lieu d'inventer une précision.
+
+L'étape de robustesse (`python -m eval.robustness`) applique en mémoire, aux
+seuls échantillons TEST présents dans `scores_test.csv`, 21 niveaux de
+dégradation fixés avant exécution : flou gaussien, bruit gaussien,
+occultation partielle et JPEG basse qualité pour le visage ; recadrage centré,
+bruit gaussien et rotation pour l'empreinte. Elle écrit
+`eval/results/test/robustness.csv`, `robustness.json`, `robustness.md` et les
+figures `robustness_face.png`, `robustness_fingerprint.png`,
+`robustness_fusion.png`. Les images originales ne sont jamais modifiées et
+aucune image dégradée n'est écrite sur disque. Les conditions où l'extraction
+échoue après dégradation sont comptées par code d'erreur et leur EER reste
+vide (`N/A`). SOCOFing est absent localement et n'est donc pas évalué.
+
+## Analyse de sous-groupes et biais
+
+L'analyse T21.6 ne s'appuie que sur des métadonnées explicitement présentes dans
+le manifeste ou dans un fichier optionnel `eval/subject_metadata.csv`
+(`subject_id,<dimensions>`). Les noms de personnes LFW, les noms de doigts FVC,
+les chemins et les identifiants ne sont jamais utilisés pour inférer un
+attribut :
+
+```powershell
+python -m eval.bias --manifest eval/subjects.csv --scores eval/results/test/scores_test.csv --output-dir eval/results/test
+```
+
+Le rapport agrégé `bias.json` / `bias.md` inventorie les colonnes réellement
+présentes. Sans métadonnées démographiques réelles, il l'écrit explicitement :
+l'absence de données ne démontre pas l'absence de biais.
+
+## Scénario d'attaque mono-modalité
+
+L'expérience T21.7 mesure, au niveau des scores TEST gelés, un attaquant qui
+possède une modalité authentique de la victime et une modalité imposteur, ainsi
+que les références genuine/genuine et imposteur/imposteur :
+
+```powershell
+python -m eval.single_modality_attack --scores eval/results/test/scores_test.csv --output-dir eval/results/test --figures-dir eval/results/test/figures
+```
+
+Le script applique les bornes min-max et les seuils du gel T21.1 sans les
+modifier, puis analyse tous les réglages de poids de 0 à 1 par pas de 0,05.
+Les sorties agrégées `attack_single_modality.json`, `.csv`, `.md` et la figure
+`figures/attack_single_modality.png` ne contiennent aucune identité. Il s'agit
+d'une simulation de scores (produit cartésien, hypothèse d'indépendance), pas
+d'une attaque de présentation : le liveness n'est pas implémenté en V1.
+
+## Résumé TEST consolidé et rapport final
+
+Le résumé unique et le rapport `docs/evaluation.md` sont générés depuis les
+artefacts TEST figés :
+
+```powershell
+python -m eval.build_summary --test-dir eval/results/test --summary eval/results/test/summary.json --evaluation docs/evaluation.md
+```
+
+`eval/results/test/summary.json` agrège métriques de vérification, bootstrap,
+identification, robustesse, biais, attaque mono-modalité, cohérence API/latence,
+paramètres et empreintes des artefacts. `docs/evaluation.md` est rendu
+exclusivement depuis ce JSON (source unique de vérité) et couvre le plan imposé
+en dix sections ainsi que toutes les limites obligatoires.
+
+## Validation API, confidentialité et latence
+
+La validation API T21.5 s'exécute dans un processus dédié (elle refuse de
+démarrer si `app.core.db` est déjà importé) et crée une base SQLite temporaire
+isolée, supprimée à la sortie :
+
+```powershell
+python -m eval.api_consistency --scores eval/results/test/scores_test.csv --dataset-csv eval/subjects.csv --output-dir eval/results/test
+```
+
+Le script vérifie d'abord les empreintes du gel, puis interroge `/verify` et
+`/identify` via `TestClient` avec un opérateur `IDENTIFIER` temporaire et
+`ENV=test` / `challenge_stub` (aucun défi cryptographique réel, aucun réseau).
+Il compare les scores, modes et zones API aux calculs hors ligne directs et
+recoupe les scores stockés dans `scores_test.csv` ; il couvre les erreurs
+d'acquisition (`PROBE_MISSING`, `FACE_DECODE_ERROR`, `FACE_NONE`,
+`FP_DECODE_ERROR`, `FP_LOW_CONTRAST`), l'absence d'authentification et les
+cas mono-modaux. Chaque réponse est scannée pour détecter clés interdites,
+identités, chemins d'image et jetons longs ; seuls des compteurs agrégés sont
+écrits dans `api_consistency.json` et `api_consistency.md`.
+
+La latence cible (`< 3 s` en 1:1, `< 5 s` en 1:N) est contrôlée sur une sonde
+mono-modale visage contre 502 références actives dont 500 gabarits synthétiques
+dupliqués explicitement non biométriques (graine fixe). Le profil bimodal est
+mesuré une fois à titre informatif : l'extraction d'empreinte du module M2 figé
+ajoute plusieurs secondes sur ce poste et sort du périmètre des cibles.
 
 Les données de développement doivent être validées avant l'exécution : le
 runner modifie les configurations de fusion et de seuils et ne doit pas servir
 à produire une calibration réelle à partir de scores synthétiques. Les
 configurations actuelles ont été produites sur DEV, avec un faible effectif et
-des limites statistiques documentées; elles ne sont pas prêtes pour la
-production et restent à geler en T21.1.
+des limites statistiques documentées, puis gelées en T21.1 ; elles ne sont pas
+prêtes pour la production.

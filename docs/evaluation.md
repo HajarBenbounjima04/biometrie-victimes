@@ -1,188 +1,394 @@
-# Protocole d'évaluation biométrique
+# Évaluation finale biométrique — rapport (T21)
 
-## Portée et limites
+> **Source unique de vérité :** tous les chiffres de ce document sont générés
+> depuis [`eval/results/summary.json`](../eval/results/summary.json), lui-même
+> agrégé à partir des artefacts TEST figés listés dans ce JSON. Ce rapport ne
+> contient aucune donnée biométrique brute, identité, image, gabarit ni chemin
+> d'image.
 
-L'évaluation T18 mesure les performances expérimentales des modalités visage et
-empreinte, puis de leur fusion. Il s'agit d'un prototype académique : aucune
-donnée de victime réelle ni aucune base biométrique gouvernementale ne doit être
-utilisée. Les sources, conditions d'usage et limites des jeux publics sont
-décrites dans [la documentation des données](./data.md).
+## 1. Protocole et jeux de données
 
-Les résultats ne démontrent ni une aptitude au déploiement opérationnel, ni une
-conformité réglementaire. Les jeux publics et les sujets chimériques ne
-représentent pas les acquisitions corrélées et dégradées d'une situation réelle.
-Un résultat chiffré n'est expérimental que s'il provient d'une exécution réelle
-sur un jeu autorisé et validé.
+- **Split évalué :** `test`, exécuté avec les paramètres gelés
+  T21.1 (`frozen: true`), graine
+  `42`. Aucun réglage, aucune calibration et aucune
+  normalisation n'ont été effectués après le gel ; seules les sorties du
+  pipeline TEST figé sont agrégées ici.
+- **Sources :** visage `LFW (lfw_funneled)` et empreinte
+  `FVC 2000/2002/2004 Set B` ; SOCOFing disponible :
+  `false`.
+- **Manifeste local :** `60` sujets au total,
+  répartition `dev=30` et
+  `test=30`. Le manifeste réel
+  reste local et ignoré par Git.
+- **Effectif TEST :** `120`
+  échantillons TEST tentés ; `116` exclus par le
+  contrôle qualité de base et `4` éligibles.
+  L'échantillon valide final comporte `4`
+  échantillons, `2` sujets,
+  `3` paires genuines et
+  `3` paires imposteurs.
+- **Exclusions TEST par modalité :** visage
+  `{"FACE_BLURRY": 1, "FACE_MULTIPLE": 20, "FACE_NONE": 2, "FACE_TOO_SMALL": 5}` ; empreinte
+  `{"FP_LOW_CONTRAST": 114}`.
+- **Fusion figée :** poids `visage=0.65` et
+  `empreinte=0.35`, bornes min-max
+  `visage=[-0.12879714531549702, 0.780049906986455]`,
+  `empreinte=[0.0, 0.05]`,
+  version `dev-tuned-2026-12-18`, SHA-256 `5db7075ac6189c198943b446b40d641523f1b37ffcc9fe1f8081da6b5470de65`.
+- **Seuils figés :** version `dev-calibrated-2026-12-18`, `t_low=0.43517487228837165`,
+  `t_high=0.4351748722883717`, `delta=0.05`,
+  `single_modality_bump=0.1`, SHA-256
+  `2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8`.
+- **Reproductibilité :** les empreintes SHA-256 de tous les artefacts agrégés
+  sont consignées dans `artifacts_sha256` de `summary.json` et les étapes TEST
+  exécutées sont `compute_scores, plots, identification, test_evaluation, comparison, robustness`.
 
-## Jeu de données et séparation des splits
+## 2. Limites des données
 
-Le dépôt ne versionne que le modèle documentaire `eval/subjects.example.csv` :
-ses identifiants et chemins sont fictifs, sans identité ni image réelle. Le
-manifeste réel `eval/subjects.csv` est **local et ignoré par Git**. Il décrit
-les sujets pseudonymisés, leur split (`dev` ou `test`) et les chemins relatifs
-des images visage et empreinte. Ces chemins LFW traversent des dossiers portant
-les noms des personnes du jeu source ; c'est pourquoi le manifeste réel ne doit
-jamais être versionné. Le retrait du manifeste du suivi Git ne l'efface pas des
-commits déjà présents dans l'historique.
+Ces limites sont obligatoires et s'appliquent à tous les résultats ci-dessous.
 
-Le manifeste réel peut être généré localement sans copier d'image avec :
+- Sujets chimériques : chaque sujet associe un visage LFW et un doigt FVC provenant d'individus différents ; l'indépendance artificielle entre modalités peut surestimer le gain de la fusion par rapport à des acquisitions réelles corrélées.
+- Surestimation possible du gain de fusion : même avec cette hypothèse d'indépendance favorable, la différence d'EER entre la fusion et la meilleure modalité seule est de 0.0 sur TEST ; le faible effectif ne permet pas de conclure à un gain.
+- SOCOFing et altérations synthétiques : SOCOFing est absent localement (entries_detected=0) ; les dégradations de robustesse sont simulées en mémoire sur des images publiques LFW/FVC non dégradées, pas issues d'acquisitions altérées réelles.
+- Faible effectif : 4 échantillons TEST valides (2 sujets, 3 paires genuines, 3 paires imposteurs) sur 120 échantillons TEST tentés (116 exclus) ; chaque erreur vaut 1/N et les chiffres sont descriptifs.
+- Acquisition éloignée et catastrophe : les exclusions qualité sont massives (116 échantillons exclus sur 120, dont 114 empreintes à faible contraste) et l'échantillon valide s'effondre à 4 ; les images LFW/FVC de laboratoire ne représentent pas des conditions réelles de catastrophe.
+- Absence de liveness : aucun mécanisme de détection de présentation ou de spoofing n'est implémenté en V1 ; le scénario T21.7 est une simulation au niveau des scores, pas une mesure de résistance au spoofing physique.
+- Limites des mesures API synthétiques : cohérence API/hors ligne limitée à 4 échantillons TEST valides (2 sujets) ; latence mesurée en processus via TestClient, sans réseau, TLS, proxy ni défi cryptographique réel ; 500 références synthétiques dupliquées explicitement non biométriques (502 références actives, graine 20261219) ; sonde de latence mono-modale visage, profil bimodal informatif 4.130004 s (`/verify`) et 5.120989 s (`/identify`) hors cible sur ce poste.
+- Zone REVIEW quasi inexistante : t_low = 0.43517487228837165 et t_high = 0.4351748722883717 sont distants d'une ULP (5.551115123125783e-17, soit 1.000 ULP) ; la zone REVIEW est pratiquement vide.
+- Biais : aucune métadonnée démographique réelle n'est disponible ; l'absence de données n'équivaut pas à l'absence de biais et aucune conclusion d'équité n'est possible. Même avec des métadonnées explicites, l'effectif TEST valide (4 échantillons, 2 sujets) serait insuffisant.
+- Identification 1:N indisponible sur TEST : effectif insuffisant (chaque sujet doit disposer d'au moins deux échantillons valides et contigus) ; aucun CMC, FNIR ou FPIR TEST n'est produit.
+- Intervalles de confiance non rapportés : le bootstrap par sujet retient 494 tirages valides sur 1000 (506 indéfinis) et aucun intervalle n'est estimé ; les métriques restent descriptives.
+- Paramètres calibrés sur DEV uniquement (78 paires : 11 genuines, 67 imposteurs), cibles FAR/FRR effectives adaptées aux résolutions empiriques, marge delta provisoire, low_sample_size et production_ready à false ; aucun réglage sur TEST.
 
-```powershell
-python -m eval.prepare_dataset --data-dir ./datasets
-```
+## 3. Résultats FAR, FRR, EER et CMC
 
-Les chemins sont résolus sous `DATA_DIR`, défini dans l'environnement ou dans
-le fichier `.env` à la racine (à créer localement à partir de `.env.example`,
-qui contient `DATA_DIR=./datasets`). Un `DATA_DIR` relatif issu de
-l'environnement ou de `.env` est résolu par rapport à la racine du projet ; un
-chemin absolu reste inchangé. La variable d'environnement est prioritaire sur
-`.env`. L'option CLI explicite `--data-dir` suit la convention du répertoire
-courant. Les images restent hors du dépôt.
+### Vérification 1:1 sur TEST figé
 
-La séparation `dev`/`test` se fait par identité : un même sujet ne doit jamais
-apparaître dans les deux splits. Les décisions de réglage et de calibration
-s'appuient uniquement sur `dev`. Le runner T18 n'accepte que `dev`; une
-évaluation finale `test --frozen` relève de T21 et ne doit modifier aucun poids,
-seuil ou autre paramètre.
+Seuil de décision gelé : `t_high=0.4351748722883717` ; cible FAR
+effective issue de la calibration DEV :
+`0.014925373134328358`. Effectif : `4`
+échantillons, `3` paires genuines,
+`3` paires imposteurs.
 
-Pour l'identification ouverte T18.8, les seules identités `dev` sont réparties
-de façon déterministe avec `SEED` : 80 % forment la galerie et 20 % sont
-inconnues de la galerie. Un échantillon de chaque identité de galerie sert de
-référence; ses autres échantillons sont des sondes connues. Tous les échantillons
-des identités inconnues sont des sondes ouvertes.
+| Modalité | EER | AUC | FAR à `t_high` | FRR à `t_high` | FRR à FAR cible |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Visage | 0.000000 | 1.000000 | 0.000000 | 0.666667 | 0.000000 |
+| Empreinte | 0.250000 | 0.833333 | 0.000000 | 1.000000 | 0.328358 |
+| Fusion | 0.000000 | 1.000000 | 0.000000 | 0.333333 | 0.000000 |
 
-## Calcul des scores par paires
+Ces valeurs sont purement descriptives : avec `3`
+paires genuines et `3` paires imposteurs, une
+seule erreur modifie fortement chaque taux.
 
-`python -m eval.compute_scores --split dev` extrait les gabarits et embeddings,
-les met en cache localement, puis calcule :
+### Intervalles de confiance
 
-- les paires génuines : deux échantillons différents du même sujet ;
-- les paires imposteurs : des échantillons de sujets distincts, sélectionnés
-  avec `SEED` et plafonnés par `MAX_IMPOSTOR_PAIRS`.
+Bootstrap non paramétrique par sujet : `1000` tirages, graine
+`42`, `2` sujets
+rééchantillonnés. Tirages valides : `494` ;
+tirages indéfinis : `506`. Aucun intervalle de
+confiance n'est rapporté (`confidence_intervals_reported:
+false`) ; les colonnes
+d'intervalle de `comparison.csv` restent vides.
 
-Les images visage et empreinte d'un sujet sont appariées par leur ordre dans le
-manifeste. Le fichier `eval/results/scores_dev.csv` comporte les colonnes
-`subject_a, sample_a, subject_b, sample_b, label, face_score, fp_score`.
-Les échantillons reçoivent des identifiants générés; les chemins d'image ne
-sont pas écrits dans ce CSV. Les scores visage sont bornés dans `[-1, 1]` et
-les scores d'empreinte dans `[0, 1]`.
+### Identification 1:N
 
-Le cache contient des représentations biométriques dérivées. Il doit rester
-local, ne pas être partagé ou versionné, et être supprimé après l'évaluation ou
-après tout changement d'extracteur. Le CSV de paires contient des scores de
-similarité et des pseudonymes : il doit lui aussi rester local et ne pas être
-ajouté au dépôt.
+Disponibilité : `false`. Motif :
+*Effectif insuffisant pour l'identification ouverte : chaque sujet doit disposer d'au moins deux échantillons valides et contigus.* Aucune métrique CMC, FNIR ou FPIR TEST n'est donc
+publiée ; le nombre d'échantillons et de sujets est respectivement
+`4` et `2`.
 
-## Fusion et métriques de vérification
+Figures : `figures/roc_test.png`, `figures/det_test.png`,
+`figures/comparison_roc.png`, `figures/comparison_det.png`,
+`figures/far_frr_threshold_test.png`.
 
-La convention commune est **score élevé = plus similaire**; un score est accepté
-si `score >= seuil`.
+## 4. Fusion versus modalités
 
-`eval.tune_fusion` ajuste séparément les normalisateurs min-max sur l'ensemble
-des scores visage et empreinte du CSV `dev`, puis balaie le poids visage de 0 à
-1 par pas de 0,05. Le poids complémentaire est attribué à l'empreinte. Le choix
-minimise l'EER; en cas d'égalité, le poids le plus proche de 0,5 est retenu.
-Les bornes des normalisateurs sont calculées sur les scores dev, pas sur le
-split test. Le balayage est enregistré dans
-`eval/results/fusion_sweep.csv`. Après un réglage réussi sur des scores dev
-réels validés, le script écrit les poids, les bornes, la date, la graine et la
-taille du jeu dans `backend/config/fusion.json`, avec `provisional: false`.
+- Meilleure modalité seule sur TEST : **Visage** avec
+  EER `0.000000`.
+- EER de la fusion : `0.000000`.
+- Différence absolue d'EER fusion vs meilleure modalité seule :
+  `0.000000`.
+- Réduction relative de l'EER vs visage :
+  `N/A` ; vs empreinte :
+  `1.000000` ; vs meilleure modalité seule :
+  `N/A`.
 
-Pour un seuil donné :
+**Constat tel quel :** sur cet échantillon TEST, la fusion ne réduit pas
+l'EER par rapport à la meilleure modalité seule
+(différence `0.000000`). Ce
+résultat ne démontre pas une absence générale de gain : il reflète aussi le
+plancher EER de la modalité visage, la résolution grossière due au très faible
+effectif, la calibration DEV des poids et le caractère chimérique des sujets
+(qui peut au contraire surestimer un gain).
 
-- `FAR = imposteurs acceptés / nombre d'imposteurs` ;
-- `FRR = genuines rejetées / nombre de paires génuines`.
+## 5. Robustesse
 
-Le seuil est inclus dans la zone acceptée (`score >= seuil`). L'EER est obtenue
-par interpolation linéaire au croisement de FAR et FRR. Les courbes ROC, DET et
-FAR/FRR en fonction du seuil comparent visage, empreinte et fusion selon la
-configuration chargée.
+- Conditions évaluées : `22` au total, dont
+  `21` conditions dégradées et la
+  ligne de base.
+- Conditions dont l'EER est indisponible (`N/A`) :
+  `10` au total, dont
+  `10` parmi les
+  conditions dégradées ; `12` conditions
+  disposent de paires genuines et impostaires suffisantes.
+- Dégradations appliquées en mémoire, sans écriture disque et sans modifier les
+  images ni les paramètres figés : paramètres complets dans
+  `summary.json` (`robustness.degradation_parameters`).
+- SOCOFing : disponible `false`,
+  évalué `false` ; aucune
+  altération SOCOFing n'est mesurée.
 
-Les cibles `FAR_TARGET` et `FRR_TARGET` valent chacune `0.01` par défaut et
-peuvent être remplacées par des variables d'environnement. Le calibrateur
-choisit le plus petit `t_high` respectant la cible FAR effective et le plus
-grand `t_low < t_high` respectant la cible FRR effective. La convention reste
-`score >= seuil` et les seuils vérifient `0 <= t_low < t_high <= 1`. La
-résolution empirique est `1 / nombre_de_paires_imposteurs` pour la FAR et
-`1 / nombre_de_paires_genuines` pour la FRR. Si une cible non nulle est
-inférieure à cette résolution, la cible effective est portée au moins à la
-résolution correspondante; cette adaptation est consignée et ne signifie pas
-que la cible initiale a été atteinte. Avec 67 imposteurs et 11 genuines sur
-DEV, ces résolutions sont environ 1,49 % et 9,09 %; les taux observés sur un
-si petit échantillon ne garantissent pas les taux de généralisation.
+| Condition | Échantillons valides | Paires G/I | EER visage | EER empreinte | EER fusion |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `baseline` | 4 | 3 / 3 | 0.000000 | 0.250000 | 0.000000 |
+| `face_gaussian_blur_sigma_1.5` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_gaussian_blur_sigma_3` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_gaussian_blur_sigma_6` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_gaussian_noise_sigma_15` | 4 | 3 / 3 | 0.000000 | 0.250000 | 0.000000 |
+| `face_gaussian_noise_sigma_30` | 3 | 1 / 2 | 0.000000 | 0.000000 | 0.000000 |
+| `face_gaussian_noise_sigma_60` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_partial_occlusion_area_0.10` | 4 | 3 / 3 | 0.000000 | 0.250000 | 0.000000 |
+| `face_partial_occlusion_area_0.20` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_partial_occlusion_area_0.35` | 0 | 0 / 0 | N/A | N/A | N/A |
+| `face_jpeg_low_quality_quality_30` | 4 | 3 / 3 | 0.000000 | 0.250000 | 0.000000 |
+| `face_jpeg_low_quality_quality_15` | 4 | 3 / 3 | 0.000000 | 0.250000 | 0.000000 |
+| `face_jpeg_low_quality_quality_5` | 3 | 1 / 2 | 0.000000 | 0.000000 | 0.000000 |
+| `fingerprint_crop_keep_0.85` | 4 | 3 / 3 | 0.000000 | 0.333333 | 0.000000 |
+| `fingerprint_crop_keep_0.70` | 4 | 3 / 3 | 0.000000 | 0.333333 | 0.000000 |
+| `fingerprint_crop_keep_0.55` | 4 | 3 / 3 | 0.000000 | 0.500000 | 0.000000 |
+| `fingerprint_gaussian_noise_sigma_10` | 3 | 1 / 2 | 0.000000 | 0.500000 | 0.000000 |
+| `fingerprint_gaussian_noise_sigma_20` | 3 | 1 / 2 | 0.000000 | 0.000000 | 0.000000 |
+| `fingerprint_gaussian_noise_sigma_40` | 2 | 0 / 1 | N/A | N/A | N/A |
+| `fingerprint_rotation_angle_5` | 2 | 0 / 1 | N/A | N/A | N/A |
+| `fingerprint_rotation_angle_15` | 2 | 0 / 1 | N/A | N/A | N/A |
+| `fingerprint_rotation_angle_30` | 1 | 0 / 0 | N/A | N/A | N/A |
 
-Le schéma de seuils T14 ne permet pas d'y ajouter les métadonnées de calibration.
-Celles-ci sont donc écrites séparément dans
-`eval/results/threshold_calibration.json` (date, graine, cibles, résolutions,
-tailles, valeurs calculées, limites). Après calibration sur les scores DEV
-réels, `backend/config/thresholds.json` porte `provisional: false`. La marge
-d'identification `delta` reste en revanche provisoire : T18.8 calcule CMC,
-FNIR et FPIR, mais ne calibre pas cette marge; `threshold_calibration.json`
-porte `delta_provisional: true`, `low_sample_size: true` et
-`production_ready: false`, sans modifier `single_modality_bump`. Le gel des
-paramètres relève de T21.1.
+Figures : `figures/robustness_face.png`,
+`figures/robustness_fingerprint.png`, `figures/robustness_fusion.png`. Les
+conditions `N/A` ne sont jamais remplacées par une valeur arbitraire ; avec
+`4` échantillons de base, ces résultats
+sont purement descriptifs.
 
-## Identification 1:N
+## 6. Biais par sous-groupes
 
-`eval.identification` calcule le CMC aux rangs 1 à 5 pour les sondes connues.
-Pour les sondes ouvertes, il calcule FNIR et FPIR à partir de `t_high` chargé
-depuis la configuration T14. Il exige que le CSV contienne toutes les paires
-galerie-sonde nécessaires; une couverture incomplète interrompt le calcul au
-lieu de produire des métriques partielles. `delta` n'est pas appliquée à ces
-métriques. Le fichier produit, `eval/results/identification_dev.json`, contient
-des métriques agrégées et les indications de configuration provisoire.
+- Inventaire des métadonnées réelles : colonnes du manifeste
+  `subject_id, split, face_paths, finger_paths` ; dimensions
+  supplémentaires `aucune` ;
+  fichier explicite `subject_metadata.csv`
+  présent : `false` ;
+  métadonnées LFW optionnelles présentes :
+  `false` ;
+  métadonnées FVC optionnelles présentes :
+  `false`.
+- Dimensions détectées : `0` ; dimensions
+  analysées : `0`.
+- Analyse de sous-groupes disponible :
+  `false`. Motif : *Aucune métadonnée démographique ou de sous-groupe réelle n'est disponible dans le manifeste ou un fichier explicite ; les noms de fichiers et chemins ne sont jamais utilisés pour inférer un attribut.*
+- Constat : *Aucune analyse de sous-groupes démographiques n'est réalisable avec les métadonnées réelles disponibles. L'absence de données ne permet aucune conclusion sur l'absence ou la présence de biais.* L'absence de données démographiques
+  n'équivaut pas à l'absence de biais ; aucune garantie d'équité n'est
+  revendiquée. Même avec des métadonnées explicites, l'effectif TEST valide
+  (`4` échantillons, `2`
+  sujets) serait statistiquement insuffisant.
 
-## Exécution reproductible
+## 7. Attaque mono-modalité
 
-Depuis la racine du dépôt, installer les dépendances d'évaluation et configurer
-`DATA_DIR` selon les instructions de [eval/README.md](../eval/README.md). Après
-validation du manifeste et disponibilité des données locales autorisées, lancer
-le pipeline de développement complet :
+- Effectif : `4` échantillons TEST valides,
+  `2` sujets, `3` paires genuines,
+  `3` paires imposteurs ; `9`
+  essais par scénario d'attaque (produit cartésien des scores disponibles).
+- Au réglage gelé (`w_face=0.65`,
+  `w_fingerprint=0.35`) :
 
-```powershell
-python -m eval.run_all --split dev
-```
+| Scénario | Essais | ACCEPT | REVIEW | REJECT | Taux d'acceptation | Taux acceptation + revue |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Attaque : visage authentique + empreinte imposteur | 9 | 0 | 0 | 9 | 0.000000 | 0.000000 |
+| Attaque : visage imposteur + empreinte authentique | 9 | 0 | 0 | 9 | 0.000000 | 0.000000 |
+| Référence : deux modalités authentiques | 3 | 2 | 0 | 1 | 0.666667 | 0.666667 |
+| Référence : deux modalités imposteur | 3 | 0 | 0 | 3 | 0.000000 | 0.000000 |
 
-Le runner exécute les étapes de calcul des scores, réglage de fusion,
-calibration des seuils, génération des courbes et identification dans des
-processus séparés. Il écrit `eval/results/env.txt` avec les versions pertinentes
-de l'environnement et `eval/results/summary.json` avec le split, la graine, les
-étapes et les empreintes SHA-256 de `scores_dev.csv` et `fusion_sweep.csv`.
-Relancer la commande et comparer les empreintes affichées par les deux
-exécutions; le résumé est réécrit à chaque exécution, donc sauvegarder sa
-première copie hors des sorties du dépôt si une comparaison des fichiers est
-souhaitée.
+- Analyse distincte des poids (`21` réglages de
+  `0.0` à
+  `1.0`, pas de
+  `0.05`,
+  seuils gelés conservés sans réétalonnage ; voir
+  `attack_single_modality.csv` et
+  `figures/attack_single_modality.png`) :
 
-Ne pas lancer le runner comme substitut à une validation du jeu de données. Il
-modifie les configurations de fusion et de seuils et produit des sorties à
-partir des données qui lui sont fournies.
+| `w_face` | `w_fingerprint` | Attaque visage authentique | Attaque empreinte authentique | Réf. genuine | Réf. imposteur |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 0.00 | 1.00 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.05 | 0.95 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.10 | 0.90 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.15 | 0.85 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.20 | 0.80 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.25 | 0.75 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.30 | 0.70 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.35 | 0.65 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.40 | 0.60 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.45 | 0.55 | 0.000000 | 0.666667 | 0.666667 | 0.000000 |
+| 0.50 | 0.50 | 0.000000 | 0.222222 | 0.666667 | 0.000000 |
+| 0.55 | 0.45 | 0.000000 | 0.000000 | 0.666667 | 0.000000 |
+| 0.60 | 0.40 | 0.000000 | 0.000000 | 0.666667 | 0.000000 |
+| 0.65 | 0.35 | 0.000000 | 0.000000 | 0.666667 | 0.000000 |
+| 0.70 | 0.30 | 0.333333 | 0.000000 | 0.666667 | 0.000000 |
+| 0.75 | 0.25 | 0.333333 | 0.000000 | 0.666667 | 0.000000 |
+| 0.80 | 0.20 | 0.666667 | 0.000000 | 0.666667 | 0.000000 |
+| 0.85 | 0.15 | 0.666667 | 0.000000 | 0.666667 | 0.000000 |
+| 0.90 | 0.10 | 1.000000 | 0.000000 | 1.000000 | 0.000000 |
+| 0.95 | 0.05 | 1.000000 | 0.000000 | 1.000000 | 0.000000 |
+| 1.00 | 0.00 | 1.000000 | 0.000000 | 1.000000 | 0.000000 |
 
-## Confidentialité et versionnement
+**Interprétation prudente :** au réglage gelé, les deux scénarios d'attaque
+mono-modalité ont un taux d'acceptation de
+`0.000000`
+(visage authentique) et
+`0.000000`
+(empreinte authentique), contre
+`0.666667`
+pour la référence genuine et
+`0.000000`
+pour la référence imposteur. Il s'agit d'une mesure expérimentale au niveau des
+scores, avec hypothèse d'indépendance entre modalités ; elle **ne mesure ni le
+spoofing, ni une attaque de présentation physique**, car le liveness n'est pas
+implémenté en V1. Les réglages de poids autres que le gel sont illustratifs et
+ne font pas foi.
 
-- Les images, gabarits, embeddings et contenus de `eval/cache/` restent locaux
-  et ne sont jamais ajoutés à Git.
-- Le manifeste réel `eval/subjects.csv` est local et ignoré par Git : ses
-  chemins LFW révèlent les identités du jeu source. Seul le modèle fictif
-  `eval/subjects.example.csv` est versionné. Retirer le manifeste du suivi Git
-  ne purge pas les noms déjà présents dans l'historique antérieur.
-- Les fichiers `eval/results/scores_*.csv` contiennent des scores biométriques
-  dérivés et des pseudonymes; ils sont ignorés par Git et ne doivent pas être
-  versionnés, même si les identifiants ne sont pas directement nominatifs.
-- Ne pas versionner de chemins locaux, de correspondances entre pseudonymes et
-  identités, ni de données réelles. Avant tout commit, examiner les fichiers
-  préparés avec `git diff --staged` et `git diff --staged --name-only`.
-- Seuls des résultats agrégés non identifiants peuvent être proposés au
-  versionnement après revue. Vérifier également les droits d'usage des jeux
-  publics dans [docs/data.md](./data.md).
+## 8. Discussion des seuils, cohérence API et latence
 
-## État des résultats
+### Paramètres et calibration
 
-Les sorties de développement ont été produites sur `dev` uniquement.
-`backend/config/fusion.json` et `backend/config/thresholds.json` portent
-`provisional: false`, avec leurs métadonnées de limites séparées. Les seuils
-ont été calibrés sur 78 paires DEV (11 genuines, 67 imposteurs); les cibles
-effectives ont été adaptées aux résolutions empiriques (environ 1,49 % pour la
-FAR et 9,09 % pour la FRR), la marge `delta` reste provisoire et ces paramètres
-ne sont ni prêts pour la production ni gelés avant T21.1. Aucune métrique sur
-le split `test` n'est revendiquée et aucune donnée `test` n'a été lue pour ces
-calibrations.
+- Seuils gelés : `t_low=0.43517487228837165`, `t_high=0.4351748722883717`,
+  `delta=0.05`, `single_modality_bump=0.1`,
+  `provisional=false` (SHA-256
+  `2635b2491f1b601a716920671c27d8a313866c25159284a1b6556969c1f718f8`).
+- Calibration DEV : `78` paires
+  (`11` genuines, `67`
+  imposteurs). Cibles demandées :
+  FAR `0.01` et FRR
+  `0.01` ; cibles effectives après résolution :
+  FAR `0.014925373134328358` et FRR
+  `0.09090909090909091`.
+- Indicateurs de prudence : `delta_provisional=true`,
+  `low_sample_size=true`,
+  `production_ready=false`.
+- Zone REVIEW : largeur
+  `5.551115123125783e-17` (soit
+  `1.000` ULP à `t_high`), donc
+  quasi inexistante (`effectively_empty=true`).
+  En pratique, un score est accepté à partir de `t_high`, rejeté en dessous de
+  `t_low`, et la zone intermédiaire est réduite à une ULP ; le bump
+  mono-modal de `0.1` augmente le seuil haut
+  lorsque `mode != BOTH`.
+
+### Validation API, absence de fuite et cohérence hors ligne (T21.5)
+
+- Sondes exécutées : `28` au total (`/verify` :
+  `20`, `/identify` : `8`), dont
+  `16` réponses `200` et
+  `8` erreurs d'acquisition
+  (`{"FACE_DECODE_ERROR": 2, "FACE_NONE": 1, "FP_DECODE_ERROR": 2, "FP_LOW_CONTRAST": 1, "PROBE_MISSING": 2}`).
+- Réponses en échec ayant créé une décision :
+  `true` ; messages
+  génériques mappés : `0` écart(s).
+- Cohérence API/hors ligne : `16/16`
+  requêtes cohérentes, écart absolu maximal sur les scores
+  `0.0` (tolérance `1e-05`) ;
+  recoupement de `scores_test.csv` : `4`
+  paires uniques sur `6` disponibles,
+  `0` écart, écart maximal
+  `0.0` ; mono-modalité :
+  `8` requêtes vérifiées,
+  `0` écart.
+- Absence de fuite : `28` réponses scannées,
+  `629` littéraux interdits testés,
+  `0` violation(s) ; clés, chemins, gabarits et
+  jetons longs contrôlés.
+- Latence (`TestClient` ASGI en processus, serveur préchauffé, `ENV=test` avec
+  `challenge_stub` ; hors réseau, TLS et défi crypto réel) :
+  - `/verify` 1:1, `20` mesures : médiane
+    `0.610065` s, p95 `0.645287` s,
+    max `0.650202` s, limite `< 3.0` s
+    (`passed=true`) ;
+  - `/identify` 1:N, `5` mesures contre
+    `502` références actives dont
+    `500` synthétiques dupliquées non
+    biométriques (graine `20261219`) : médiane
+    `0.693423` s, p95 `0.711245` s,
+    max `0.711906` s, limite `< 5.0` s
+    (`passed=true`) ;
+  - sonde de latence mono-modale visage (`face_only`) ;
+    profil bimodal informatif hors cible : `/verify`
+    `4.130004` s et `/identify`
+    `5.120989` s.
+- Les contrôles T21.5 sont tous validés (`all_checks_passed:
+  true`) ; la portée et les limites de
+  ces mesures synthétiques sont détaillées en section 2.
+
+## 9. Conclusions prudentes
+
+- **Prototype académique uniquement :** aucune aptitude au déploiement
+  opérationnel, aucune conformité réglementaire et aucune donnée de victime
+  réelle ne sont revendiquées.
+- **Vérification 1:1 :** sur `4` échantillons TEST
+  valides (`3` paires genuines,
+  `3` paires imposteurs), l'EER est de
+  `0.000000` pour le visage,
+  `0.250000` pour l'empreinte et
+  `0.000000` pour la fusion ; ces
+  chiffres sont descriptifs et sans intervalle de confiance.
+- **Fusion :** aucun gain d'EER n'est démontré face à la meilleure modalité
+  seule (différence
+  `0.000000`), et les sujets
+  chimériques pourraient au contraire surestimer un gain futur.
+- **Identification 1:N :** indisponible sur TEST
+  (`available=false`) ; aucun CMC/FNIR/FPIR
+  n'est affirmé.
+- **Robustesse :** `10` conditions
+  sur `22` n'ont pas d'EER estimable ; les
+  résultats restants sont descriptifs et les dégradations sont synthétiques.
+- **Biais :** aucune analyse de sous-groupes n'est possible faute de
+  métadonnées réelles ; l'absence de données ne prouve pas l'absence de biais.
+- **Attaque mono-modalité :** au réglage gelé, les attaques simulées ne sont
+  acceptées dans aucun essai
+  (`0/9`
+  et
+  `0/9`),
+  mais cela ne préjuge ni du spoofing physique ni du liveness, inexistants en
+  V1.
+- **API et latence :** cohérence API/hors ligne
+  `16/16`, aucune
+  fuite détectée, latences 1:1 et 1:N sous les cibles sur sonde mono-modale
+  visage, mais profil bimodal informatif au-delà des cibles sur ce poste.
+- **Seuils :** calibrés sur DEV uniquement, cibles effectives grossières, marge
+  `delta` provisoire et zone REVIEW quasi inexistante ; ils ne sont pas prêts
+  pour la production.
+
+## 10. Perspectives V2
+
+- **Données plus représentatives et plus nombreuses :** augmenter l'effectif
+  TEST, éviter les sujets chimériques ou quantifier l'écart avec des
+  acquisitions réelles corrélées, et collecter des conditions dégradées
+  réalistes (acquisition éloignée, catastrophe) avec validation éthique et
+  juridique.
+- **Identification 1:N :** constituer un jeu TEST permettant CMC, FNIR et FPIR
+  avec un nombre d'échantillons par sujet suffisant.
+- **Liveness et sécurité :** implémenter et évaluer des mécanismes
+  anti-spoofing / détection de présentation avant toute interprétation du
+  scénario mono-modalité comme résistance à une attaque physique.
+- **Biais et équité :** collecter des métadonnées explicites et consenties,
+  puis analyser FAR/FRR/EER par sous-groupe avec des effectifs adaptés ;
+  l'absence de métadonnées actuelles n'est pas une preuve d'équité.
+- **Calibration et seuils :** disposer d'assez de paires DEV/TEST pour réduire
+  les résolutions empiriques, calibrer la marge `delta`, viser une zone REVIEW
+  réellement utile (les seuils `t_low`/`t_high` actuels sont distants d'une ULP)
+  et confirmer ou infirmer un gain de fusion avec intervalles de confiance.
+- **Robustesse et SOCOFing :** intégrer des altérations réelles ou validées et
+  SOCOFing si son usage est autorisé, en conservant des paires non synthétiques
+  et des effectifs suffisants.
+- **Ingénierie et performance :** optimiser l'extraction d'empreinte pour le
+  profil bimodal (au-delà des cibles de latence sur ce poste), tester la
+  latence hors `TestClient` (réseau, TLS, défi cryptographique réel) et viser
+  une charge 1:N avec références réelles plutôt que synthétiques dupliquées.
+- **Reproductibilité :** conserver `summary.json` comme source unique de
+  vérité, vérifier ses empreintes et refuser toute modification des paramètres
+  gelés dans l'évaluation finale.

@@ -1,0 +1,13 @@
+{
+  "split": "test",
+  "seed": 42,
+  "frozen": true,
+  "available": false,
+  "reason": "Effectif insuffisant pour l'identification ouverte : chaque sujet doit disposer d'au moins deux échantillons valides et contigus.",
+  "sample_count": 4,
+  "subject_count": 2,
+  "score_pair_count": 6,
+  "t_high": 0.4351748722883717,
+  "thresholds_version": "dev-calibrated-2026-12-18",
+  "thresholds_provisional": false
+}

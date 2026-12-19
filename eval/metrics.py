@@ -85,6 +85,20 @@ def eer(genuine: Iterable[float], impostor: Iterable[float]) -> float:
     raise RuntimeError("FAR and FRR did not cross within their operating thresholds.")
 
 
+def roc_auc(genuine: Iterable[float], impostor: Iterable[float]) -> float:
+    """Aire sous la courbe ROC, avec demi-crédit pour les ex æquo."""
+    genuine_scores = _scores(genuine, "genuine")
+    impostor_scores = _scores(impostor, "impostor")
+    genuine_count = genuine_scores.size
+    impostor_count = impostor_scores.size
+    differences = (
+        genuine_scores[:, None] > impostor_scores[None, :]
+    ).sum(dtype=np.float64) + 0.5 * (
+        genuine_scores[:, None] == impostor_scores[None, :]
+    ).sum(dtype=np.float64)
+    return float(differences / (genuine_count * impostor_count))
+
+
 def roc_points(
     genuine: Iterable[float], impostor: Iterable[float]
 ) -> tuple[np.ndarray, np.ndarray]:
