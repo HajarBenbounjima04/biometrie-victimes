@@ -13,9 +13,13 @@ RUN useradd -m appuser
 WORKDIR /app
 
 # Copie des dépendances et installation
-COPY requirements.txt .
-COPY config/ ./config/  
-RUN pip install --no-cache-dir -r requirements.txt
+# Par défaut, build léger (sans InsightFace/ONNX Runtime).
+# Pour activer le modèle visage dans l'image : docker compose build --build-arg INSTALL_FACE=true
+ARG INSTALL_FACE=false
+COPY requirements.txt requirements-face.txt ./
+COPY config/ ./config/
+RUN pip install --no-cache-dir -r requirements.txt \
+    && if [ "$INSTALL_FACE" = "true" ]; then pip install --no-cache-dir -r requirements-face.txt; fi
 
 # Copie du code
 COPY app/ ./app/
