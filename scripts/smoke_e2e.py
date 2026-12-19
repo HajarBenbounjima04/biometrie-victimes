@@ -434,7 +434,16 @@ def main(argv: list[str] | None = None) -> int:
                 )
                 expect_status(response, 200, "identification 1:N")
                 body = response.json()
-                if not body.get("decision_id") or not isinstance(body.get("candidates"), list):
+                candidates = body.get("candidates")
+                if (
+                    not body.get("query_id")
+                    or not body.get("zone")
+                    or not isinstance(candidates, list)
+                    or any(
+                        not isinstance(c, dict) or not c.get("decision_id")
+                        for c in candidates
+                    )
+                ):
                     raise SmokeFailure("identification: schéma IdentifyResponse invalide.")
 
             check("Identification 1:N signée", identify_subject)
