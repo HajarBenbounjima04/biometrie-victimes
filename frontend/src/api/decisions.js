@@ -14,6 +14,7 @@ export async function verifySubject({ pseudonym, faceFile, fingerFile }) {
   return signedRequest("/verify", {
     method: "POST",
     body: formData,
+    timeoutMs: 120000,
   });
 }
 
@@ -25,6 +26,7 @@ export async function identifySubject({ faceFile, fingerFile }) {
   return signedRequest("/identify", {
     method: "POST",
     body: formData,
+    timeoutMs: 120000,
   });
 }
 

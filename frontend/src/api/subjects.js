@@ -5,10 +5,13 @@
 
 import { request, signedRequest } from "./client.js";
 
-export async function enrollSubject({ faceFile, label }) {
+export async function enrollSubject({ faceFile, fingerFile, label }) {
   const formData = new FormData();
   if (faceFile) {
     formData.append("image", faceFile);
+  }
+  if (fingerFile) {
+    formData.append("finger", fingerFile);
   }
   if (label && label.trim()) {
     formData.append("label", label.trim());
@@ -17,6 +20,7 @@ export async function enrollSubject({ faceFile, label }) {
   return signedRequest("/subjects/", {
     method: "POST",
     body: formData,
+    timeoutMs: 120000,
   });
 }
 
