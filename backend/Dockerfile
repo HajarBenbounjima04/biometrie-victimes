@@ -9,6 +9,8 @@ RUN apt-get update && apt-get install -y \
 
 # Création d'un utilisateur non-root pour la sécurité
 RUN useradd -m appuser
+# Répertoire des modèles visage (volume nommé) accessible à l'utilisateur applicatif
+RUN mkdir -p /home/appuser/.insightface && chown -R appuser:appuser /home/appuser/.insightface
 
 WORKDIR /app
 

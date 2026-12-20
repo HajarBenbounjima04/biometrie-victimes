@@ -28,7 +28,7 @@ La plateforme implémente une chaîne d'accès biométrique multimodal sécuris�
 - **Mode dégradé simplifié** (`degraded = False` par défaut dans les jetons JWT, voir [`docs/security.md`](docs/security.md)).
 - **Clés locales** dans `secrets/dev/` (pas de coffre-fort de clés/HSM en V1).
 - **Évaluation sur sujets chimériques** avec très faible effectif valide sur `test` (4 échantillons / 2 sujets, 116 exclus sur 120 — voir [`docs/evaluation.md`](docs/evaluation.md)).
-- **Image Docker backend** : par défaut, `backend/Dockerfile` réalise un build léger sans `requirements-face.txt` ; passer `--build-arg INSTALL_FACE=true` pour inclure InsightFace/ONNX Runtime dans l'image.
+- **Image Docker backend** : `docker compose` construit l'image avec `INSTALL_FACE=true` (InsightFace/ONNX Runtime inclus) ; les poids du modèle se téléchargent au premier usage et sont conservés dans le volume `insightface_models`.
 
 ---
 
@@ -37,11 +37,11 @@ La plateforme implémente une chaîne d'accès biométrique multimodal sécuris�
 | Outil | Version vérifiée / cible | Rôle |
 |---|---|---|
 | Git | ≥ 2.40 | Clonage et gestion de branches |
-| Python | 3.11 (CI / Docker) ou 3.12 (testé localement) | Backend FastAPI et scripts `eval/` |
-| Node.js / npm | 22 LTS (Docker `node:22-alpine`, vérifié `v22.14.0`) | Frontend React / Vite |
+| Python | 3.11 (CI / Docker) ; 3.14.4 testé localement | Backend FastAPI et scripts `eval/` |
+| Node.js / npm | 22 (Docker `node:22-alpine`) ; Node 24.16.0 et npm 11.15.0 testés localement | Frontend React / Vite |
 | Docker & Docker Compose | Compose v2 | Stack complète (Caddy + backend + frontend) |
-| `mkcert` | Récent | Certificats TLS locaux pour `localhost` |
-| OpenSSL / `curl` | Optionnel | Vérification TLS (`scripts/check_tls.sh`) |
+| `mkcert` | Récent (ou OpenSSL en repli) | Certificats TLS locaux pour `localhost` |
+| OpenSSL / `curl` | Repli sans mkcert ; vérification TLS | Génération des certificats, `scripts/check_tls.sh` |
 
 Dépendances principales épinglées :
 - Backend (`backend/requirements.txt`) : `fastapi==0.165.1`, `uvicorn[standard]==0.55.0`, `pydantic-settings==2.16.4`, `sqlalchemy==2.1.9`, `cryptography==51.0.1`, `numpy==2.4.6`, `opencv-python==5.1.0.95`, `Pillow==13.0.0`, `fingerprint-enhancer==0.0.14`, `argon2-cffi==25.1.0`, `pyotp==2.12.4`, `PyJWT==2.15.1`, `slowapi==0.1.10`, `python-multipart==0.0.34`.
@@ -66,7 +66,7 @@ cp .env.example .env
 Copy-Item .env.example .env
 ```
 
-`.env.example` définit déjà `ALLOWED_ORIGINS=["https://localhost:8443"]` au format JSON attendu par `pydantic-settings`.
+`.env.example` définit `ALLOWED_ORIGINS=["http://localhost:5173"]` au format JSON attendu par `pydantic-settings` ; utiliser `["https://localhost:8443"]` pour l'accès via Docker/Caddy.
 
 ### 3.2 Génération des clés cryptographiques locales
 
@@ -93,15 +93,19 @@ New-Item -ItemType Directory -Force -Path certs | Out-Null
 mkcert -cert-file certs/localhost.pem -key-file certs/localhost-key.pem localhost 127.0.0.1 ::1
 ```
 
+Sans mkcert, générer un certificat auto-signé avec OpenSSL (le navigateur affichera un avertissement) :
+
+```bash
+MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -sha256 -days 365 -nodes \
+  -keyout certs/localhost-key.pem -out certs/localhost.pem \
+  -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
 ### 3.4 Lancement de la stack
 
 ```bash
-# Build standard (léger)
-docker compose up --build
-
-# Build incluant les dépendances du modèle visage (InsightFace + ONNX Runtime)
-docker compose build --build-arg INSTALL_FACE=true
-docker compose up
+# Build complet : docker-compose.yml passe INSTALL_FACE=true (InsightFace + ONNX Runtime)
+docker compose up -d --build
 ```
 
 Services exposés :
@@ -153,6 +157,29 @@ python -c "import pyotp; print(pyotp.TOTP('<TOTP_SECRET>').now())"
 2. Sur le tableau de bord, cliquer sur **Activer ma clé** (génère une paire ECDSA P-256 non exportable dans le navigateur et enregistre la clé publique via `POST /operators/{id}/pubkey`).
 3. Suivre le scénario de démo (§7) pour créer `ENROLLER`, `IDENTIFIER` et `AUDITOR` et tester la chaîne complète avec vos images de test locales (ex. issues de `DATA_DIR`).
 
+### 3.7 Arrêt, base de données et réinitialisation
+
+**Arrêt :**
+
+```bash
+docker compose down          # arrête et supprime conteneurs et réseaux
+docker compose down -v       # ⚠️ supprime aussi les volumes (cache du modèle visage, données Caddy)
+# En local sans Docker : Ctrl+C dans les terminaux uvicorn et Vite
+```
+
+**Base de données :** SQLite dans `backend/data/biometric.db`, créée automatiquement au premier démarrage avec ses 8 tables. Aucune migration (pas d'Alembic) n'est fournie : un changement de schéma exige de recréer la base.
+
+**Réinitialisation complète (⚠️ destructif) :**
+
+```bash
+docker compose down -v
+rm -f backend/data/biometric.db*        # PowerShell : Remove-Item backend/data/biometric.db*
+rm -rf secrets/dev certs                # les gabarits chiffrés avec l'ancienne KEK deviennent illisibles
+python scripts/gen_dev_keys.py
+bash scripts/gen_certs.sh
+docker compose up -d --build
+```
+
 ---
 
 ## 4. Installation sans Docker (développement local)
@@ -188,6 +215,8 @@ uvicorn app.main:app --app-dir backend --reload --reload-dir backend --port 8000
 ```
 
 Contrôle rapide : `curl -s http://127.0.0.1:8000/health` → `{"status":"ok"}`. Documentation interactive : `http://127.0.0.1:8000/docs`.
+
+La base SQLite `backend/data/biometric.db` est créée automatiquement au premier démarrage (8 tables, pas de migrations) ; voir §3.7 pour l'arrêt et la réinitialisation.
 
 ### 4.2 Frontend (React / Vite)
 
